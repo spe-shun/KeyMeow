@@ -4,11 +4,11 @@
 
 KeyMeow shows the keys you press on screen during presentations, tutorials, and recordings on macOS. A shortcut such as ⌘ K appears on a single keycap. If you tap the same key repeatedly, the keycaps stack up to three deep and a number in the upper-right corner shows the full count.
 
-![Porcelain Yellow keycaps showing shortcuts and four taps of the right arrow key](docs/media/hero.gif)
+![KeyMeow Theme settings with three standard themes and ten cat themes, with Golden Shaded selected](docs/media/settings-en.png)
 
 ## Getting started
 
-Download KeyMeow 0.1.0 for macOS 13 or later. [Apple Silicon (M series)](https://github.com/spe-shun/KeyMeow/releases/download/v0.1.0/KeyMeow-0.1.0-arm64.dmg) · [Intel](https://github.com/spe-shun/KeyMeow/releases/download/v0.1.0/KeyMeow-0.1.0-x86_64.dmg)
+Download KeyMeow 0.2.0 for macOS 13 or later. [Apple Silicon (M series)](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.0/KeyMeow-0.2.0-arm64.dmg) · [Intel](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.0/KeyMeow-0.2.0-x86_64.dmg)
 
 1. Open the downloaded DMG, drag `KeyMeow.app` to **Applications**, then open KeyMeow from Applications.
 2. To preview the overlay, click the cat icon in the menu bar and choose **Preview Keystrokes**. The preview works before you grant permission.
@@ -16,19 +16,18 @@ Download KeyMeow 0.1.0 for macOS 13 or later. [Apple Silicon (M series)](https:/
 
 ## Themes
 
-Choose a theme from the cat menu under **Theme**.
+Open **Settings… → Theme** to preview the **Standard** and **Cats** collections. You can also switch themes from the menu bar.
 
-- **Porcelain Yellow** is the default. The most recent keycap uses the warm yellow of the app icon, and earlier keys appear in dark brown.
-- **Liquid Glass** uses the system glass material on macOS 26 and later, and a system blur on earlier versions.
-- **Classic Mac** uses native macOS buttons and follows the system’s light or dark appearance.
+- **Standard** includes **Liquid Glass**, which uses the system glass material on macOS 26 and later and a blur on earlier versions. **Apple Light** uses flat gray keys with slightly rounded corners and follows the system’s light or dark appearance. **Apple Black** has a graphite key face and a white legend in either appearance.
+- **Cats** includes **Golden Shaded**, the default and the cat in the app icon, plus **Siamese**, **British Blue**, **Ragdoll**, **Maine Coon**, **Calico**, **Leopard Cat**, **American Shorthair**, **Black & White**, and **Siberian Forest**. Each cat widens between the ears to fit a shortcut. Repeated presses fan out behind the left ear, with the count inside the right ear.
 
-![The same shortcut sequence in Porcelain Yellow, Liquid Glass, and Classic Mac](docs/media/styles.png)
+![Three standard keycaps above the ten cat themes](docs/media/styles.png)
 
 ## Display and language
 
-By default, the overlay shows the last four key groups at the bottom center of the screen. Each group stays on screen for three seconds from its first press. Use the menu to adjust the position, number of groups, duration, and opacity. Clicks pass through the overlay. On multiple displays, it follows the pointer. With Reduce Motion enabled, keycaps fade in and out in place.
+By default, the overlay shows the last four key groups at the bottom center of the screen. Each group stays on screen for three seconds from its first press. Open **Settings… → Display** to adjust the position, number of groups, and duration. Keycap opacity defaults to 85%. Drag the slider in **Display** or in the **Keycap Opacity** menu to choose 10–100%. It snaps near the marked values. Clicks pass through the overlay. On multiple displays, it follows the pointer. With Reduce Motion enabled, keycaps fade in and out in place.
 
-Under **Settings… → Language**, choose **Follow System**, English, Simplified Chinese, Traditional Chinese, or Japanese. English is the fallback. Select **Apply and Reopen** to use a new language. Settings also shows the project description and app version.
+Under **Settings… → General → Language**, choose **Follow System**, English, Simplified Chinese, Traditional Chinese, or Japanese. English is the fallback. Select **Apply and Reopen** to use a new language. Settings also shows the project description and app version.
 
 ## Keys and privacy
 

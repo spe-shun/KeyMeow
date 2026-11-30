@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let overlay = RibbonOverlay()
     private let monitor = KeyboardMonitor()
     private let defaults = UserDefaults.standard
+    private var preferences = DisplayPreferences()
     private let menu = NSMenu()
     private var statusItem: NSStatusItem?
     private var listening = false
@@ -14,48 +15,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var awake = true
     private var sessionActive = true
     private var previewStep: DispatchWorkItem?
-    private lazy var settingsWindow = SettingsWindow()
+    private var settingsWindow: SettingsWindow?
+    private weak var menuOpacityControl: OpacityControl?
     private var accessWindow: InputAccessWindow?
     private var accessTimer: Timer?
     private var accessOpeningDeadline = Date.distantPast
-
-    private enum Preference: String {
-        case limit, lifetime, opacity
-
-        var choices: [Int] {
-            switch self {
-            case .limit: return [2, 3, 4, 5]
-            case .lifetime: return [1, 2, 3, 5]
-            case .opacity: return [30, 50, 70, 85, 95]
-            }
-        }
-
-        var initial: Int {
-            switch self {
-            case .limit: return 4
-            case .lifetime: return 3
-            case .opacity: return 70
-            }
-        }
-
-        var title: String {
-            switch self {
-            case .limit: return String(localized: "Maximum Key Groups")
-            case .lifetime: return String(localized: "Display Duration")
-            case .opacity: return String(localized: "Keycap Opacity")
-            }
-        }
-
-        func display(_ value: Int) -> String {
-            switch self {
-            case .limit:
-                return String.localizedStringWithFormat(NSLocalizedString("%ld key groups", comment: "Maximum visible key groups"), value)
-            case .lifetime:
-                return String.localizedStringWithFormat(NSLocalizedString("%ld seconds", comment: "Time each group stays on screen"), value)
-            case .opacity: return (Double(value) / 100).formatted(.percent)
-            }
-        }
-    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         menu.delegate = self
@@ -94,7 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if accessWindow != nil {
             showAccessGuide()
-        } else if settingsWindow.isVisible {
+        } else if settingsWindow?.isVisible == true {
             showSettings()
         } else {
             statusItem?.button?.performClick(nil)
@@ -129,6 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             listening = false
             clearDisplay()
         }
+        settingsWindow?.setCaptureState(authorized: authorized, paused: paused)
         if let button = statusItem?.button {
             let state: String
             if paused {
@@ -150,22 +115,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func value(_ preference: Preference) -> Int {
-        let stored = defaults.integer(forKey: preference.rawValue)
-        return preference.choices.contains(stored) ? stored : preference.initial
-    }
-
-    private var theme: RibbonTheme {
-        defaults.string(forKey: "theme").flatMap(RibbonTheme.init(rawValue:)) ?? .original
-    }
-
-    private var position: RibbonPosition {
-        defaults.string(forKey: "position").flatMap(RibbonPosition.init(rawValue:)) ?? .initial
-    }
-
     private func applyPreferences() {
-        overlay.configure(limit: value(.limit), lifetime: TimeInterval(value(.lifetime)),
-                          opacity: CGFloat(value(.opacity)) / 100, theme: theme, position: position)
+        overlay.configure(limit: preferences.limit, lifetime: TimeInterval(preferences.lifetime),
+                          opacity: KeycapOpacity.fraction(preferences.opacity),
+                          theme: preferences.theme, position: preferences.position)
+    }
+
+    private func changePreferences(_ updated: DisplayPreferences) {
+        let previous = preferences
+        guard updated != previous else { return }
+        updated.saveChanges(from: previous, in: defaults)
+        preferences = updated
+        if updated.theme != previous.theme || updated.position != previous.position ||
+            updated.limit != previous.limit || updated.lifetime != previous.lifetime {
+            applyPreferences()
+        } else {
+            overlay.setOpacity(updated.opacity)
+        }
+        settingsWindow?.update(updated)
+        menuOpacityControl?.setValue(updated.opacity)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -174,11 +142,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.removeAllItems()
         if !authorized {
             add(String(localized: "Allow Input Monitoring…"), action: #selector(showAccessGuide))
-        } else {
-            add(String(localized: "Input Monitoring Settings…"), action: #selector(showAccessGuide))
-            if !paused && !listening {
-                add(String(localized: "Restart Input Monitoring"), action: #selector(retry))
-            }
+        } else if !paused && !listening {
+            add(String(localized: "Restart Input Monitoring"), action: #selector(retry))
         }
         if authorized || paused {
             let title = paused ? String(localized: "Resume Showing Keystrokes") : String(localized: "Pause Showing Keystrokes")
@@ -186,24 +151,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         add(String(localized: "Preview Keystrokes"), action: #selector(preview))
         menu.addItem(.separator())
-        addChoiceMenu(String(localized: "Theme"), choices: RibbonTheme.allCases.map { ($0.title, $0.rawValue) },
-                      selected: theme.rawValue, action: #selector(changeTheme(_:)))
-        addChoiceMenu(String(localized: "Overlay Position"), choices: RibbonPosition.allCases.map { ($0.title, $0.rawValue) },
-                      selected: position.rawValue, action: #selector(changePosition(_:)))
-        for preference in [Preference.limit, .lifetime, .opacity] {
-            let parent = NSMenuItem(title: preference.title, action: nil, keyEquivalent: "")
-            let options = NSMenu(title: preference.title)
-            for choice in preference.choices {
-                let option = NSMenuItem(title: preference.display(choice), action: #selector(changeSetting(_:)), keyEquivalent: "")
-                option.target = self
-                option.representedObject = preference.rawValue
-                option.tag = choice
-                option.state = choice == value(preference) ? .on : .off
-                options.addItem(option)
-            }
-            parent.submenu = options
-            menu.addItem(parent)
+        addThemeMenu()
+        let opacityTitle = String(localized: "Keycap Opacity")
+        let control = OpacityControl(value: preferences.opacity) { [weak self] value in
+            guard let self else { return }
+            var updated = self.preferences
+            updated.opacity = value
+            self.changePreferences(updated)
         }
+        menuOpacityControl = control
+        let sliderItem = NSMenuItem(title: opacityTitle, action: nil, keyEquivalent: "")
+        sliderItem.view = control
+        let submenu = NSMenu(title: opacityTitle)
+        submenu.autoenablesItems = false
+        submenu.addItem(sliderItem)
+        menu.addItem(withTitle: opacityTitle, action: nil, keyEquivalent: "").submenu = submenu
         menu.addItem(.separator())
         add(String(localized: "Settings…"), action: #selector(showSettings), key: ",")
         add(String(localized: "Quit \(displayName)"), action: #selector(quit), key: "q")
@@ -215,36 +177,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(item)
     }
 
-    private func addChoiceMenu(_ title: String, choices: [(title: String, value: String)],
-                               selected: String, action: Selector) {
+    private func addThemeMenu() {
+        let title = String(localized: "Theme")
         let options = NSMenu(title: title)
-        for choice in choices {
-            let item = NSMenuItem(title: choice.title, action: action, keyEquivalent: "")
-            item.target = self
-            item.representedObject = choice.value
-            item.state = choice.value == selected ? .on : .off
-            options.addItem(item)
+        options.autoenablesItems = false
+        func addGroup(_ name: String, themes: [RibbonTheme]) {
+            if #available(macOS 14.0, *) {
+                options.addItem(.sectionHeader(title: name))
+            } else {
+                let heading = options.addItem(withTitle: name, action: nil, keyEquivalent: "")
+                heading.isEnabled = false
+            }
+            for theme in themes {
+                let item = NSMenuItem(title: theme.title, action: #selector(changeTheme(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = theme.rawValue
+                item.state = theme == preferences.theme ? .on : .off
+                options.addItem(item)
+            }
         }
+        addGroup(String(localized: "Standard"), themes: RibbonTheme.standardThemes)
+        options.addItem(.separator())
+        addGroup(String(localized: "Cats"), themes: RibbonTheme.catThemes)
         menu.addItem(withTitle: title, action: nil, keyEquivalent: "").submenu = options
     }
 
     @objc private func changeTheme(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let choice = RibbonTheme(rawValue: raw) else { return }
-        defaults.set(choice.rawValue, forKey: "theme")
-        applyPreferences()
-    }
-
-    @objc private func changePosition(_ sender: NSMenuItem) {
-        guard let raw = sender.representedObject as? String, let choice = RibbonPosition(rawValue: raw) else { return }
-        defaults.set(choice.rawValue, forKey: "position")
-        applyPreferences()
-    }
-
-    @objc private func changeSetting(_ sender: NSMenuItem) {
-        guard let raw = sender.representedObject as? String, let preference = Preference(rawValue: raw),
-              preference.choices.contains(sender.tag) else { return }
-        defaults.set(sender.tag, forKey: raw)
-        applyPreferences()
+        var updated = preferences
+        updated.theme = choice
+        changePreferences(updated)
     }
 
     @objc private func togglePause() {
@@ -257,10 +219,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func showSettings() {
         endAccessGuide()
-        settingsWindow.present()
+        if settingsWindow == nil {
+            settingsWindow = SettingsWindow(preferences: preferences,
+                onChange: { [weak self] in self?.changePreferences($0) },
+                onPreview: { [weak self] in self?.preview() },
+                onTogglePause: { [weak self] in self?.togglePause() },
+                onAllowInput: { [weak self] in self?.showAccessGuide() })
+        }
+        settingsWindow?.update(preferences)
+        refreshCapture()
+        settingsWindow?.present()
     }
 
     @objc private func showAccessGuide() {
+        refreshCapture()
+        guard !authorized else { return }
         let privacyPane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")!
         guard NSWorkspace.shared.open(privacyPane) else {
             endAccessGuide()
@@ -270,8 +243,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             alert.runModal()
             return
         }
-        refreshCapture()
-        guard !authorized else { return }
         // Launch Services can finish opening the URL before Settings creates its window.
         accessOpeningDeadline = Date().addingTimeInterval(15)
         if accessWindow == nil {

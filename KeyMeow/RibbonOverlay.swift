@@ -14,8 +14,8 @@ final class RibbonOverlay: NSObject {
     private var expiry: Timer?
     private var limit = 4
     private var lifetime: TimeInterval = 3
-    private var opacity: CGFloat = 0.70
-    private var theme: RibbonTheme = .original
+    private var opacity = KeycapOpacity.fraction(KeycapOpacity.initial)
+    private var theme: RibbonTheme = .initial
     private var position: RibbonPosition = .initial
 
     override init() {
@@ -29,12 +29,19 @@ final class RibbonOverlay: NSObject {
         NotificationCenter.default.removeObserver(self)
     }
 
+    func setOpacity(_ percent: Int) {
+        opacity = KeycapOpacity.fraction(percent)
+        for (index, card) in cards.enumerated() {
+            card.style(depth: cards.count - index - 1, opacity: opacity, theme: theme)
+        }
+    }
+
     func configure(limit: Int, lifetime: TimeInterval, opacity: CGFloat, theme: RibbonTheme, position: RibbonPosition) {
         self.theme = theme
         self.position = position
         self.limit = max(1, min(8, limit))
         self.lifetime = max(0.5, min(10, lifetime))
-        self.opacity = max(0.15, min(1, opacity))
+        self.opacity = max(KeycapOpacity.fraction(KeycapOpacity.range.lowerBound), min(1, opacity))
         guard !cards.isEmpty else { return }
         let now = CACurrentMediaTime()
         prune(at: now)
@@ -129,7 +136,10 @@ final class RibbonOverlay: NSObject {
         let gap: CGFloat = 10
         // Reserve room for the final left drift and constrain unusually long key names.
         let available = max(1, windowWidth - 68 - 8 * lifetime - gap * CGFloat(cards.count - 1))
-        var widths = cards.map(\.idealWidth)
+        var widths = cards.enumerated().map { index, card in
+            card.style(depth: cards.count - index - 1, opacity: opacity, theme: theme)
+            return card.idealWidth
+        }
         var overflow = widths.reduce(0, +) - available
         // Cap the widest faces first so short keys keep their natural proportions.
         for index in widths.indices.sorted(by: { widths[$0] > widths[$1] }) where overflow > 0 {
@@ -148,7 +158,6 @@ final class RibbonOverlay: NSObject {
             let width = widths[index]
             let baseX = right - width
             let currentX = card === newCard ? right + 36 : (card.layer.presentation()?.frame.minX ?? baseX)
-            card.style(depth: cards.count - index - 1, opacity: opacity, theme: theme)
             card.size(width: width, scale: panel.backingScaleFactor)
             card.move(to: baseX, initialX: currentX, now: now, lifetime: lifetime, reduceMotion: reduceMotion)
             if refreshFade { card.fade(age: now - card.born, lifetime: lifetime) }
