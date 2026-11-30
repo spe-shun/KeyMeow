@@ -2,9 +2,9 @@
 
 [简体中文](README.zh-CN.md)
 
-KeyMeow shows the keys you press on screen during presentations, tutorials, and recordings on macOS. A shortcut such as ⌘ K appears on a single keycap. If you tap the same key repeatedly, the keycaps stack up to three deep and a number in the upper-right corner shows the full count.
+![Golden Shaded keycaps show the shortcuts to zoom a cat illustration on a simulated Mac desktop. Calico keycaps stack as four right-arrow presses turn the pages.](docs/media/hero.gif)
 
-![KeyMeow Theme settings with three standard themes and ten cat themes, with Golden Shaded selected](docs/media/settings-en.png)
+KeyMeow shows the keys you press on screen during presentations, tutorials, and recordings on macOS. A shortcut such as ⌘ K appears on a single keycap. If you tap the same key repeatedly, the keycaps stack up to three deep and a number in the upper-right corner shows the full count.
 
 ## Getting started
 
