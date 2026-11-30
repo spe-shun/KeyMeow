@@ -9,12 +9,14 @@ private final class RibbonPanel: NSPanel {
 /// Call on the main thread. Idle state has no visible window, timers or animations.
 final class RibbonOverlay: NSObject {
     private var panel: RibbonPanel?
-    private let canvas = CALayer()
+    private let canvas = NSView()
     private var cards: [KeycapLayer] = []
     private var expiry: Timer?
     private var limit = 4
     private var lifetime: TimeInterval = 3
     private var opacity: CGFloat = 0.70
+    private var theme: RibbonTheme = .glass
+    private var position: RibbonPosition = .bottomRight
 
     override init() {
         super.init()
@@ -27,7 +29,9 @@ final class RibbonOverlay: NSObject {
         NotificationCenter.default.removeObserver(self)
     }
 
-    func configure(limit: Int, lifetime: TimeInterval, opacity: CGFloat) {
+    func configure(limit: Int, lifetime: TimeInterval, opacity: CGFloat, theme: RibbonTheme, position: RibbonPosition) {
+        self.theme = theme
+        self.position = position
         self.limit = max(1, min(8, limit))
         self.lifetime = max(0.5, min(10, lifetime))
         self.opacity = max(0.15, min(1, opacity))
@@ -35,6 +39,7 @@ final class RibbonOverlay: NSObject {
         let now = CACurrentMediaTime()
         prune(at: now)
         guard !cards.isEmpty else { clear(); return }
+        if let panel, let screen = targetScreen { place(panel, on: screen) }
         update(at: now, refreshFade: true)
         scheduleExpiry()
     }
@@ -42,6 +47,7 @@ final class RibbonOverlay: NSObject {
     func show(_ label: String, isRepeat: Bool) {
         guard !label.isEmpty, let screen = targetScreen else { return }
         let now = CACurrentMediaTime()
+        let previousCount = cards.count
         prune(at: now)
         let panel = ensurePanel()
         let oldFrame = panel.frame
@@ -52,12 +58,14 @@ final class RibbonOverlay: NSObject {
         if let last = cards.last, last.label == label, isRepeat || now - last.lastPress <= 0.26 {
             let oldWidth = last.idealWidth
             last.increment(at: now)
-            if last.idealWidth != oldWidth || oldFrame != panel.frame { update(at: now) }
+            if last.idealWidth != oldWidth || oldFrame != panel.frame || previousCount != cards.count {
+                update(at: now)
+            }
         } else {
-            let card = KeycapLayer(label: label, now: now)
+            let card = KeycapLayer(label: label, now: now, theme: theme)
             cards.append(card)
             prune(at: now)
-            canvas.addSublayer(card.layer)
+            canvas.addSubview(card.view)
             card.fade(age: 0, lifetime: lifetime)
             update(at: now, newCard: card)
         }
@@ -68,7 +76,7 @@ final class RibbonOverlay: NSObject {
     func clear() {
         expiry?.invalidate()
         expiry = nil
-        for card in cards { card.layer.removeFromSuperlayer() }
+        for card in cards { card.view.removeFromSuperview() }
         cards.removeAll(keepingCapacity: true)
         panel?.orderOut(nil)
     }
@@ -82,6 +90,7 @@ final class RibbonOverlay: NSObject {
         if let panel { return panel }
         let window = RibbonPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless],
                                  backing: .buffered, defer: true)
+        window.animationBehavior = .none
         window.isReleasedWhenClosed = false
         window.isOpaque = false
         window.hasShadow = false
@@ -90,18 +99,14 @@ final class RibbonOverlay: NSObject {
         window.hidesOnDeactivate = false
         window.level = .statusBar
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        let view = NSView()
-        view.layer = canvas
-        view.wantsLayer = true
-        window.contentView = view
+        canvas.wantsLayer = true
+        window.contentView = canvas
         panel = window
         return window
     }
 
     private func place(_ panel: NSPanel, on screen: NSScreen) {
-        let available = screen.visibleFrame
-        let width = min(960, available.width)
-        let frame = NSRect(x: available.maxX - width, y: available.minY + 25, width: width, height: 76)
+        let frame = position.panelFrame(in: screen.visibleFrame)
         if panel.frame != frame { panel.setFrame(frame, display: false) }
     }
 
@@ -113,7 +118,7 @@ final class RibbonOverlay: NSObject {
 
     private func prune(at now: TimeInterval) {
         while let first = cards.first, cards.count > limit || now >= first.born + lifetime {
-            cards.removeFirst().layer.removeFromSuperlayer()
+            cards.removeFirst().view.removeFromSuperview()
         }
     }
 
@@ -136,14 +141,15 @@ final class RibbonOverlay: NSObject {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
-        var right = windowWidth - 31
+        let rowWidth = widths.reduce(0, +) + gap * CGFloat(cards.count - 1)
+        var right = position.rightEdge(of: rowWidth, in: windowWidth, lifetime: lifetime)
         for index in cards.indices.reversed() {
             let card = cards[index]
             let width = widths[index]
             let baseX = right - width
-            let currentX = card === newCard ? windowWidth + 10 : (card.layer.presentation()?.position.x ?? baseX)
+            let currentX = card === newCard ? right + 36 : (card.layer.presentation()?.frame.minX ?? baseX)
             card.size(width: width, scale: panel.backingScaleFactor)
-            card.style(depth: cards.count - index - 1, opacity: opacity)
+            card.style(depth: cards.count - index - 1, opacity: opacity, theme: theme)
             card.move(to: baseX, initialX: currentX, now: now, lifetime: lifetime, reduceMotion: reduceMotion)
             if refreshFade { card.fade(age: now - card.born, lifetime: lifetime) }
             right = baseX - gap
@@ -159,7 +165,9 @@ final class RibbonOverlay: NSObject {
         let timer = Timer(fire: date, interval: 0, repeats: false) { [weak self] _ in
             guard let self else { return }
             self.expiry = nil
-            self.prune(at: CACurrentMediaTime())
+            let now = CACurrentMediaTime()
+            self.prune(at: now)
+            if !self.cards.isEmpty { self.update(at: now) }
             self.scheduleExpiry()
         }
         expiry = timer

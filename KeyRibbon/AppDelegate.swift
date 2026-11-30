@@ -108,11 +108,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             clearDisplay()
         }
         if let button = statusItem?.button {
-            let icon = paused ? "pause.circle" : "keyboard"
             let state = paused ? "已暂停" : (listening ? "正在显示按键" : (authorized ? "监听尚未启动" : "等待输入监控权限"))
             let toolTip = "KeyRibbon · " + state
             guard button.toolTip != toolTip else { return }
-            button.image = NSImage(systemSymbolName: icon, accessibilityDescription: "KeyRibbon，" + state)
+            button.image = paused ? StatusIcon.paused : StatusIcon.active
+            button.setAccessibilityLabel("KeyRibbon，" + state)
             button.imagePosition = .imageLeading
             button.title = !authorized && !paused ? " 启用按键显示" : ""
             button.toolTip = toolTip
@@ -124,8 +124,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return preference.choices.contains(stored) ? stored : preference.initial
     }
 
+    private var theme: RibbonTheme {
+        defaults.string(forKey: "theme").flatMap(RibbonTheme.init(rawValue:)) ?? .glass
+    }
+
+    private var position: RibbonPosition {
+        defaults.string(forKey: "position").flatMap(RibbonPosition.init(rawValue:)) ?? .bottomRight
+    }
+
     private func applyPreferences() {
-        overlay.configure(limit: value(.limit), lifetime: TimeInterval(value(.lifetime)), opacity: CGFloat(value(.opacity)) / 100)
+        overlay.configure(limit: value(.limit), lifetime: TimeInterval(value(.lifetime)),
+                          opacity: CGFloat(value(.opacity)) / 100, theme: theme, position: position)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -142,6 +151,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         add("预览按键效果", action: #selector(preview))
         menu.addItem(.separator())
+        addChoiceMenu("主题", choices: RibbonTheme.allCases.map { ($0.title, $0.rawValue) },
+                      selected: theme.rawValue, action: #selector(changeTheme(_:)))
+        addChoiceMenu("浮层位置", choices: RibbonPosition.allCases.map { ($0.title, $0.rawValue) },
+                      selected: position.rawValue, action: #selector(changePosition(_:)))
         for preference in [Preference.limit, .lifetime, .opacity] {
             let parent = NSMenuItem(title: preference.title, action: nil, keyEquivalent: "")
             let options = NSMenu(title: preference.title)
@@ -164,6 +177,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
         item.target = self
         menu.addItem(item)
+    }
+
+    private func addChoiceMenu(_ title: String, choices: [(title: String, value: String)],
+                               selected: String, action: Selector) {
+        let options = NSMenu(title: title)
+        for choice in choices {
+            let item = NSMenuItem(title: choice.title, action: action, keyEquivalent: "")
+            item.target = self
+            item.representedObject = choice.value
+            item.state = choice.value == selected ? .on : .off
+            options.addItem(item)
+        }
+        menu.addItem(withTitle: title, action: nil, keyEquivalent: "").submenu = options
+    }
+
+    @objc private func changeTheme(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let choice = RibbonTheme(rawValue: raw) else { return }
+        defaults.set(choice.rawValue, forKey: "theme")
+        applyPreferences()
+    }
+
+    @objc private func changePosition(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let choice = RibbonPosition(rawValue: raw) else { return }
+        defaults.set(choice.rawValue, forKey: "position")
+        applyPreferences()
     }
 
     @objc private func changeSetting(_ sender: NSMenuItem) {
