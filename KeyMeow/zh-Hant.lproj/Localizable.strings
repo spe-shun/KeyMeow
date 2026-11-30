@@ -39,6 +39,17 @@
 "Bottom Left" = "左下";
 "Bottom Center" = "下方置中";
 "Bottom Right" = "右下";
+"Function" = "功能鍵";
+"Context Menu" = "快速鍵選單";
+"Power" = "電源";
+"Launchpad" = "啟動台";
+"Mission Control" = "指揮中心";
+"Show Desktop" = "顯示桌面";
+"Spotlight" = "Spotlight";
+"Dashboard" = "儀表板";
+"Dictation" = "聽寫";
+"Do Not Disturb" = "勿擾模式";
+"Eject" = "退出";
 "Space" = "空白鍵";
 "Help" = "輔助說明";
 "Clear" = "清除";

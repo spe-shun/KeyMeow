@@ -15,6 +15,7 @@ final class CatKeycap: NSView {
     override var isFlipped: Bool { true }
     private let text: CTLine
     private let isReturn: Bool
+    private let symbolLegend: KeycapSymbolLegend?
     private let nominalWidth: CGFloat
     private var theme: RibbonTheme = .golden
     private var palette = CatKeycap.goldenPalette
@@ -23,10 +24,16 @@ final class CatKeycap: NSView {
     private var number: CTLine?
     private var extraEarWidth: CGFloat = 0
 
-    init(label: String) {
+    init(label: String, symbolLegend: KeycapSymbolLegend? = nil) {
+        self.symbolLegend = symbolLegend
         text = Self.line(label, font: Self.font)
         isReturn = label == "↩"
-        let width = isReturn ? 30.71 : CGFloat(CTLineGetTypographicBounds(text, nil, nil, nil))
+        let width: CGFloat
+        if let symbolLegend {
+            width = symbolLegend.image.size.width / Self.unit
+        } else {
+            width = isReturn ? 30.71 : CGFloat(CTLineGetTypographicBounds(text, nil, nil, nil))
+        }
         nominalWidth = max(100, ceil((width + 62) / 8) * 8)
         super.init(frame: .zero)
         wantsLayer = true
@@ -93,17 +100,15 @@ final class CatKeycap: NSView {
         if surfaceOpacity < 0.6 {
             ctx.setShadow(offset: .zero, blur: 1.8, color: palette.page.copy(alpha: 1 - surfaceOpacity))
         }
-        if isReturn, let mask = Self.returnMask {
-            ctx.saveGState()
-            ctx.translateBy(x: legendX - 15.84, y: 45.8 + 13.68)
-            ctx.scaleBy(x: 1, y: -1)
-            let rect = CGRect(x: 0, y: 0, width: 31.68, height: 27.36)
-            ctx.clip(to: rect, mask: mask)
-            ctx.setFillColor(palette.ink)
-            ctx.fill(rect)
-            ctx.restoreGState()
+        let available = width - extraEarWidth - 26
+        if let symbolLegend {
+            let size = symbolLegend.image.size
+            let scale = min(1 / Self.unit, available / size.width)
+            draw(mask: symbolLegend.mask, in: ctx, centerX: legendX,
+                 size: CGSize(width: size.width * scale, height: size.height * scale))
+        } else if isReturn, let mask = Self.returnMask {
+            draw(mask: mask, in: ctx, centerX: legendX, size: CGSize(width: 31.68, height: 27.36))
         } else {
-            let available = width - extraEarWidth - 26
             let visible = CTLineCreateTruncatedLine(text, Double(available), .end, Self.ellipsis) ?? text
             draw(visible, in: ctx, centerX: legendX, centerY: 45.8, ink: palette.ink)
         }
@@ -112,6 +117,17 @@ final class CatKeycap: NSView {
             draw(number, in: ctx, centerX: width - 21 - extraEarWidth / 2,
                  centerY: 22, ink: palette.number)
         }
+    }
+
+    private func draw(mask: CGImage, in ctx: CGContext, centerX: CGFloat, size: CGSize) {
+        ctx.saveGState()
+        ctx.translateBy(x: centerX - size.width / 2, y: 45.8 + size.height / 2)
+        ctx.scaleBy(x: 1, y: -1)
+        let rect = CGRect(origin: .zero, size: size)
+        ctx.clip(to: rect, mask: mask)
+        ctx.setFillColor(palette.ink)
+        ctx.fill(rect)
+        ctx.restoreGState()
     }
 
     private static func line(_ string: String, font: NSFont, kern: CGFloat = 0) -> CTLine {

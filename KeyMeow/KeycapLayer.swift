@@ -25,14 +25,13 @@ final class KeycapLayer {
     var layer: CALayer { host.layer! }
     private let foreground = NSView()
     private var surface: StandardKeySurface?
-    private let returnGlyph: NSImageView?
-    private let returnOutline: NSImageView?
+    private let glyphView: NSImageView?
+    private let glyphOutline: NSImageView?
 
     private static let returnSymbol = NSImage(systemSymbolName: "return", accessibilityDescription: nil)?
         .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 25, weight: .medium))
-    // Expand just the symbol's alpha to keep Return readable against a matching desktop color.
-    private static let returnOutlineSymbol: NSImage? = {
-        guard let symbol = returnSymbol else { return nil }
+    // Expand just the glyphs' alpha so the halo follows their silhouette on a busy desktop.
+    private static func outline(of symbol: NSImage) -> NSImage {
         let size = NSSize(width: symbol.size.width + 4, height: symbol.size.height + 4)
         let image = NSImage(size: size, flipped: false) { _ in
             for index in 0..<8 {
@@ -44,7 +43,8 @@ final class KeycapLayer {
         }
         image.isTemplate = true
         return image
-    }()
+    }
+    private static let returnOutlineSymbol = returnSymbol.map(outline)
     private let backingPlates = [CAShapeLayer(), CAShapeLayer()]
     private let cat: CatKeycap
     let label: String
@@ -62,19 +62,26 @@ final class KeycapLayer {
 
     init(label: String, now: CFTimeInterval, theme: RibbonTheme) {
         self.label = label
-        func glyphView(_ image: NSImage?) -> NSImageView? {
-            guard label == "↩", let image else { return nil }
+        let symbolLegend = KeycapSymbolLegend(label: label)
+        func makeView(_ image: NSImage) -> NSImageView {
             let glyph = NSImageView(image: image)
-            glyph.imageScaling = .scaleNone
+            glyph.imageScaling = .scaleProportionallyDown
             glyph.setAccessibilityElement(false)
             return glyph
         }
-        returnGlyph = glyphView(Self.returnSymbol)
-        returnOutline = glyphView(Self.returnOutlineSymbol)
-        cat = CatKeycap(label: label)
+        let image = symbolLegend?.image ?? (label == "↩" ? Self.returnSymbol : nil)
+        glyphView = image.map(makeView)
+        let outline = symbolLegend.map { Self.outline(of: $0.image) } ?? (label == "↩" ? Self.returnOutlineSymbol : nil)
+        glyphOutline = outline.map(makeView)
+        cat = CatKeycap(label: label, symbolLegend: symbolLegend)
         born = now
         lastPress = now
         host.wantsLayer = true
+        if let symbolLegend {
+            host.setAccessibilityElement(true)
+            host.setAccessibilityRole(.image)
+            host.setAccessibilityLabel(symbolLegend.accessibilityLabel)
+        }
         for (index, plate) in backingPlates.enumerated() {
             plate.zPosition = -CGFloat(index + 1)
             plate.isHidden = true
@@ -91,8 +98,8 @@ final class KeycapLayer {
         badgePill.addSublayer(badge)
         face.addSublayer(titleOutline)
         face.addSublayer(title)
-        if let returnOutline { foreground.addSubview(returnOutline) }
-        if let returnGlyph { foreground.addSubview(returnGlyph) }
+        if let glyphOutline { foreground.addSubview(glyphOutline) }
+        if let glyphView { foreground.addSubview(glyphView) }
         for (textLayer, font) in [(title, Self.titleFont), (titleOutline, Self.titleFont), (badge, Self.countFont)] {
             textLayer.font = font
             textLayer.fontSize = font.pointSize
@@ -161,8 +168,9 @@ final class KeycapLayer {
         title.frame = CGRect(x: 8, y: round((bounds.height - titleHeight) / 2) + titleOffset,
                              width: max(0, bounds.width - 16), height: titleHeight)
         titleOutline.frame = title.frame
-        returnGlyph?.frame = bounds.offsetBy(dx: 0, dy: 1)
-        returnOutline?.frame = bounds.offsetBy(dx: 0, dy: 1)
+        let glyphFrame = bounds.insetBy(dx: 8, dy: 3).offsetBy(dx: 0, dy: 1)
+        glyphView?.frame = glyphFrame
+        glyphOutline?.frame = glyphFrame.insetBy(dx: -2, dy: -2)
         layoutBadge()
     }
 
@@ -180,7 +188,11 @@ final class KeycapLayer {
         let sameTheme = lastStyle?.theme == theme
         lastStyle = (depth, opacity, theme, appearance.name)
         if !sameTheme {
-            titleWidth = ceil((label as NSString).size(withAttributes: [.font: legendFont]).width)
+            if label != "↩", let image = glyphView?.image {
+                titleWidth = image.size.width
+            } else {
+                titleWidth = ceil((label as NSString).size(withAttributes: [.font: legendFont]).width)
+            }
             surface?.removeFromSuperview()
             surface = theme.isCat ? nil : StandardKeySurface(theme: theme)
             cat.isHidden = !theme.isCat
@@ -202,9 +214,9 @@ final class KeycapLayer {
             cat.use(theme, opacity: surfaceAlpha)
             return
         }
-        let useReturnSymbol = returnGlyph != nil && theme != .appleLight
-        title.isHidden = useReturnSymbol
-        returnGlyph?.isHidden = !useReturnSymbol
+        let useSymbol = glyphView != nil && (label != "↩" || theme != .appleLight)
+        title.isHidden = useSymbol
+        glyphView?.isHidden = !useSymbol
         surface?.alphaValue = surfaceAlpha
         let keyAppearance = theme == .appleBlack ? NSAppearance(named: .darkAqua) ?? appearance : appearance
         keyAppearance.performAsCurrentDrawingAppearance {
@@ -237,15 +249,15 @@ final class KeycapLayer {
             title.string = NSAttributedString(string: label, attributes: [
                 .font: legendFont, .foregroundColor: resolvedInk
             ])
-            titleOutline.isHidden = useReturnSymbol || haloStrength == 0
+            titleOutline.isHidden = useSymbol || haloStrength == 0
             if !titleOutline.isHidden {
                 titleOutline.string = NSAttributedString(string: label, attributes: [
                     .font: legendFont, .foregroundColor: halo, .strokeColor: halo, .strokeWidth: -7
                 ])
             }
-            returnGlyph?.contentTintColor = resolvedInk
-            returnOutline?.contentTintColor = halo
-            returnOutline?.isHidden = !useReturnSymbol || haloStrength == 0
+            glyphView?.contentTintColor = resolvedInk
+            glyphOutline?.contentTintColor = halo
+            glyphOutline?.isHidden = !useSymbol || haloStrength == 0
         }
     }
 

@@ -279,8 +279,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func preview() {
         clearDisplay()
         let sequence: [(TimeInterval, String)] = [
-            (0.12, "F14"), (0.72, "⌘ K"), (0.54, "→"), (0.15, "→"), (0.15, "→"), (0.15, "→"),
-            (0.28, "⇧ ⌘ P"), (0.57, "↩"), (0.82, "⌥ ←"), (0.8, "F14")
+            (0.12, KeyGlyph.launchpad.rawValue), (0.72, KeyGlyph.missionControl.rawValue),
+            (0.54, "→"), (0.15, "→"), (0.15, "→"), (0.15, "→"),
+            (0.28, "⌘ K"), (0.57, "⌘ \(KeyGlyph.space.rawValue)"), (0.82, KeyGlyph.volumeUp.rawValue), (0.8, "F14")
         ]
         func schedule(_ index: Int) {
             guard index < sequence.count else { previewStep = nil; return }

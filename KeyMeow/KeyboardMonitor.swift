@@ -104,7 +104,7 @@ final class KeyboardMonitor {
 
 struct KeyLabelDecoder {
     private static let modifiers: [(CGEventFlags, String)] = [
-        (.maskSecondaryFn, "fn"), (.maskControl, "⌃"), (.maskAlternate, "⌥"),
+        (.maskSecondaryFn, KeyGlyph.globe.rawValue), (.maskControl, "⌃"), (.maskAlternate, "⌥"),
         (.maskShift, "⇧"), (.maskCommand, "⌘")
     ]
     private static let chordMask: CGEventFlags = [.maskControl, .maskAlternate, .maskShift, .maskCommand]
@@ -114,30 +114,31 @@ struct KeyLabelDecoder {
         kVK_F11: "F11", kVK_F12: "F12", kVK_F13: "F13", kVK_F14: "F14", kVK_F15: "F15",
         kVK_F16: "F16", kVK_F17: "F17", kVK_F18: "F18", kVK_F19: "F19", kVK_F20: "F20",
         kVK_LeftArrow: "←", kVK_RightArrow: "→", kVK_UpArrow: "↑", kVK_DownArrow: "↓",
-        kVK_Escape: "⎋", kVK_Return: "↩", kVK_Tab: "⇥", kVK_Space: String(localized: "Space"),
+        kVK_Escape: "⎋", kVK_Return: "↩", kVK_Tab: "⇥", kVK_Space: KeyGlyph.space.rawValue,
         kVK_Delete: "⌫", kVK_ForwardDelete: "⌦", kVK_Home: "↖", kVK_End: "↘",
-        kVK_PageUp: "⇞", kVK_PageDown: "⇟", kVK_Help: String(localized: "Help"), kVK_ANSI_KeypadEnter: "⌤",
-        kVK_ANSI_KeypadClear: String(localized: "Clear"), kVK_JIS_Kana: "かな", kVK_JIS_Eisu: "英数",
-        kVK_VolumeUp: String(localized: "Volume +"),
-        kVK_VolumeDown: String(localized: "Volume −"),
-        kVK_Mute: String(localized: "Mute")
+        kVK_PageUp: "⇞", kVK_PageDown: "⇟", kVK_Help: KeyGlyph.help.rawValue, kVK_ANSI_KeypadEnter: "⌤",
+        kVK_ANSI_KeypadClear: KeyGlyph.clear.rawValue, kVK_JIS_Kana: "かな", kVK_JIS_Eisu: "英数",
+        kVK_ContextualMenu: KeyGlyph.contextMenu.rawValue,
+        kVK_VolumeUp: KeyGlyph.volumeUp.rawValue, kVK_VolumeDown: KeyGlyph.volumeDown.rawValue,
+        kVK_Mute: KeyGlyph.mute.rawValue,
+        // These are virtual key codes delivered as keyDown, separate from NX auxiliary events.
+        // See Apple's IOHIDKeyboard.cpp key map and pqrs::osx::cg_event::key_code.
+        0x7F: KeyGlyph.power.rawValue, 0x81: KeyGlyph.spotlight.rawValue,
+        0x82: KeyGlyph.dashboard.rawValue, 0x83: KeyGlyph.launchpad.rawValue,
+        0x90: KeyGlyph.brightnessUp.rawValue, 0x91: KeyGlyph.brightnessDown.rawValue,
+        0xA0: KeyGlyph.missionControl.rawValue, 0xA1: KeyGlyph.showDesktop.rawValue,
+        0xB0: KeyGlyph.dictation.rawValue, 0xB2: KeyGlyph.doNotDisturb.rawValue
     ]
 
-    private static let mediaNames: [Int32: String] = [
-        NX_KEYTYPE_SOUND_UP: String(localized: "Volume +"),
-        NX_KEYTYPE_SOUND_DOWN: String(localized: "Volume −"),
-        NX_KEYTYPE_MUTE: String(localized: "Mute"),
-        NX_KEYTYPE_BRIGHTNESS_UP: String(localized: "Brightness +"),
-        NX_KEYTYPE_BRIGHTNESS_DOWN: String(localized: "Brightness −"),
-        NX_KEYTYPE_PLAY: String(localized: "Play/Pause"),
-        NX_KEYTYPE_NEXT: String(localized: "Next Track"),
-        NX_KEYTYPE_PREVIOUS: String(localized: "Previous Track"),
-        NX_KEYTYPE_FAST: String(localized: "Fast Forward"),
-        NX_KEYTYPE_REWIND: String(localized: "Rewind"),
-        NX_KEYTYPE_EJECT: "⏏",
-        NX_KEYTYPE_ILLUMINATION_UP: String(localized: "Keyboard Brightness +"),
-        NX_KEYTYPE_ILLUMINATION_DOWN: String(localized: "Keyboard Brightness −"),
-        NX_KEYTYPE_ILLUMINATION_TOGGLE: String(localized: "Keyboard Backlight")
+    private static let mediaKeys: [Int32: KeyGlyph] = [
+        NX_KEYTYPE_SOUND_UP: .volumeUp, NX_KEYTYPE_SOUND_DOWN: .volumeDown, NX_KEYTYPE_MUTE: .mute,
+        NX_KEYTYPE_BRIGHTNESS_UP: .brightnessUp, NX_KEYTYPE_BRIGHTNESS_DOWN: .brightnessDown,
+        NX_KEYTYPE_PLAY: .playPause, NX_KEYTYPE_NEXT: .nextTrack, NX_KEYTYPE_PREVIOUS: .previousTrack,
+        NX_KEYTYPE_FAST: .fastForward, NX_KEYTYPE_REWIND: .rewind, NX_KEYTYPE_EJECT: .eject,
+        NX_KEYTYPE_ILLUMINATION_UP: .keyboardLightUp, NX_KEYTYPE_ILLUMINATION_DOWN: .keyboardLightDown,
+        NX_KEYTYPE_ILLUMINATION_TOGGLE: .keyboardLightToggle,
+        NX_POWER_KEY: .power, NX_KEYTYPE_HELP: .help, NX_KEYTYPE_MENU: .contextMenu,
+        NX_KEYTYPE_NUM_LOCK: .clear // The extended Mac keypad reports its Clear key here.
     ]
 
     private var held: CGEventFlags = []
@@ -158,10 +159,10 @@ struct KeyLabelDecoder {
             // Auxiliary button events pack the key in the high word, state and repeat in the low word.
             let payload = data.data1
             guard (payload >> 8) & 0xff == NX_KEYDOWN,
-                  let name = Self.mediaNames[Int32((payload >> 16) & 0xffff)] else { return nil }
+                  let key = Self.mediaKeys[Int32((payload >> 16) & 0xffff)] else { return nil }
             pending = []
             held = flags
-            return (Self.label(flags, key: name), payload & 1 != 0)
+            return (Self.label(flags, key: key.rawValue), payload & 1 != 0)
         }
         defer { held = flags }
 
@@ -180,7 +181,7 @@ struct KeyLabelDecoder {
         }
         guard type == .keyDown else { return nil }
         pending = []
-        let name = Self.names[code] ?? Self.character(for: event) ?? String(format: "0x%02X", code)
+        guard let name = Self.names[code] ?? PrintableKey.label(for: event, code: code) else { return nil }
         return (Self.label(flags, key: name), event.getIntegerValueField(.keyboardEventAutorepeat) != 0)
     }
 
@@ -188,11 +189,5 @@ struct KeyLabelDecoder {
         var parts = modifiers.compactMap { flags.contains($0.0) ? $0.1 : nil }
         if let key { parts.append(key) }
         return parts.joined(separator: " ")
-    }
-
-    private static func character(for event: CGEvent) -> String? {
-        guard let key = NSEvent(cgEvent: event)?.characters(byApplyingModifiers: []),
-              key.count == 1, key.rangeOfCharacter(from: .controlCharacters) == nil else { return nil }
-        return key.uppercased()
     }
 }

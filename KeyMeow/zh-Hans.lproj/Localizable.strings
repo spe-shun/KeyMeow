@@ -39,6 +39,17 @@
 "Bottom Left" = "左下";
 "Bottom Center" = "下方居中";
 "Bottom Right" = "右下";
+"Function" = "功能键";
+"Context Menu" = "上下文菜单";
+"Power" = "电源";
+"Launchpad" = "启动台";
+"Mission Control" = "调度中心";
+"Show Desktop" = "显示桌面";
+"Spotlight" = "聚焦";
+"Dashboard" = "仪表盘";
+"Dictation" = "听写";
+"Do Not Disturb" = "勿扰模式";
+"Eject" = "推出";
 "Space" = "空格";
 "Help" = "帮助";
 "Clear" = "清除";

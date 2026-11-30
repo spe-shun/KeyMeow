@@ -39,6 +39,17 @@
 "Bottom Left" = "Bottom Left";
 "Bottom Center" = "Bottom Center";
 "Bottom Right" = "Bottom Right";
+"Function" = "Function";
+"Context Menu" = "Context Menu";
+"Power" = "Power";
+"Launchpad" = "Launchpad";
+"Mission Control" = "Mission Control";
+"Show Desktop" = "Show Desktop";
+"Spotlight" = "Spotlight";
+"Dashboard" = "Dashboard";
+"Dictation" = "Dictation";
+"Do Not Disturb" = "Do Not Disturb";
+"Eject" = "Eject";
 "Space" = "Space";
 "Help" = "Help";
 "Clear" = "Clear";

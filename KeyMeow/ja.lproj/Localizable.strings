@@ -39,6 +39,17 @@
 "Bottom Left" = "左下";
 "Bottom Center" = "下中央";
 "Bottom Right" = "右下";
+"Function" = "ファンクションキー";
+"Context Menu" = "コンテクストメニュー";
+"Power" = "電源";
+"Launchpad" = "Launchpad";
+"Mission Control" = "Mission Control";
+"Show Desktop" = "デスクトップを表示";
+"Spotlight" = "Spotlight";
+"Dashboard" = "Dashboard";
+"Dictation" = "音声入力";
+"Do Not Disturb" = "おやすみモード";
+"Eject" = "取り出す";
 "Space" = "スペース";
 "Help" = "ヘルプ";
 "Clear" = "クリア";

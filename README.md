@@ -8,7 +8,7 @@ KeyMeow is a macOS keystroke visualizer for presentations, tutorials, and screen
 
 ## Getting started
 
-Download KeyMeow 0.2.0 for macOS 13 or later. [Apple Silicon (M series)](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.0/KeyMeow-0.2.0-arm64.dmg) · [Intel](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.0/KeyMeow-0.2.0-x86_64.dmg)
+Download KeyMeow 0.2.1 for macOS 13 or later. [Apple Silicon (M series)](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.1/KeyMeow-0.2.1-arm64.dmg) · [Intel](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.1/KeyMeow-0.2.1-x86_64.dmg)
 
 1. Open the downloaded DMG, drag `KeyMeow.app` to **Applications**, then open KeyMeow from Applications.
 2. To preview the overlay, click the cat icon in the menu bar and choose **Preview Keystrokes**. The preview works before you grant permission.
@@ -31,7 +31,9 @@ Under **Settings… → General → Language**, choose **Follow System**, Englis
 
 ## Keys and privacy
 
-KeyMeow displays letters, shortcuts, modifiers, arrow keys, F1–F20, and media keys delivered by macOS. Keystroke history stays in memory. KeyMeow clears the overlay when it detects Secure Input. Choose **Pause Showing Keystrokes** to stop monitoring.
+Letters, numbers, and punctuation follow the active keyboard layout. KeyMeow also displays modifier keys, editing and navigation keys, F1–F20, the numeric keypad, and the extra keys on ISO and Japanese JIS keyboards. Space and Mac controls such as Mission Control, brightness, and volume appear as symbols, including in shortcuts.
+
+Keystroke history stays in memory. KeyMeow clears the overlay when it detects Secure Input. Choose **Pause Showing Keystrokes** to stop monitoring.
 
 ## Build from source
 

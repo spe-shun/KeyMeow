@@ -8,7 +8,7 @@
 
 ## 开始使用
 
-下载适用于 macOS 13 及以上版本的奇喵 0.2.0。[Apple Silicon（M 系列）](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.0/KeyMeow-0.2.0-arm64.dmg) · [Intel](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.0/KeyMeow-0.2.0-x86_64.dmg)
+下载适用于 macOS 13 及以上版本的奇喵 0.2.1。[Apple Silicon（M 系列）](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.1/KeyMeow-0.2.1-arm64.dmg) · [Intel](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.1/KeyMeow-0.2.1-x86_64.dmg)
 
 1. 打开下载的 DMG，将 `KeyMeow.app` 拖入「应用程序」，再从「应用程序」打开奇喵。
 2. 点击菜单栏的猫耳图标，选择「预览按键效果」即可试用。预览无需授权。
@@ -31,7 +31,9 @@
 
 ## 按键与隐私
 
-奇喵支持字母、快捷键、修饰键、方向键、F1–F20 和系统送达的媒体键。按键历史只保存在内存中。检测到系统安全输入时，奇喵会清空浮层。选择「暂停显示按键」即可停止监听。
+字母、数字和标点跟随当前键盘布局。奇喵也支持修饰键、编辑与导航键、F1–F20、数字小键盘，以及 ISO 和日文 JIS 键盘的专用键。空格、调度中心、亮度和音量等键使用图标，组合键中也能看到相同的符号。
+
+按键历史只保存在内存中。检测到系统安全输入时，奇喵会清空浮层。选择「暂停显示按键」即可停止监听。
 
 ## 从源码构建
 
