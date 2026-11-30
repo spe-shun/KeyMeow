@@ -41,5 +41,19 @@
 "Keyboard Brightness +" = "キーボード輝度+";
 "Keyboard Brightness −" = "キーボード輝度−";
 "Keyboard Backlight" = "キーボード照明";
+
+"Settings…" = "設定…";
+"Settings" = "設定";
+"Language" = "言語";
+"Follow System" = "システムに合わせる";
+"Apply and Reopen" = "適用して再起動";
+"About KeyMeow" = "KeyMeowについて";
+"Version %@" = "バージョン %@";
+"Show keystrokes and shortcuts on screen during presentations and recordings." = "プレゼンテーションや画面収録中に、押したキーやショートカットを画面に表示します。";
+"View on GitHub" = "GitHubで見る";
+"Input Monitoring Settings…" = "入力監視の設定…";
+"Open Input Monitoring in System Settings" = "システム設定で入力監視を開く";
+"Go to Privacy & Security → Input Monitoring, then click + to add KeyMeow." = "「プライバシーとセキュリティ」→「入力監視」を開き、「+」をクリックしてKeyMeowを追加してください。";
+"+ drag into list" = "+ リストにドラッグ";
 "%ld key groups" = "%ld 組";
 "%ld seconds" = "%ld 秒";

@@ -41,5 +41,19 @@
 "Keyboard Brightness +" = "键盘亮度+";
 "Keyboard Brightness −" = "键盘亮度−";
 "Keyboard Backlight" = "键盘背光";
+
+"Settings…" = "设置…";
+"Settings" = "设置";
+"Language" = "语言";
+"Follow System" = "跟随系统";
+"Apply and Reopen" = "应用并重新打开";
+"About KeyMeow" = "关于奇喵";
+"Version %@" = "版本 %@";
+"Show keystrokes and shortcuts on screen during presentations and recordings." = "在演示和录屏时，将按键和快捷键显示在屏幕上。";
+"View on GitHub" = "在 GitHub 上查看";
+"Input Monitoring Settings…" = "输入监控设置…";
+"Open Input Monitoring in System Settings" = "在系统设置中打开输入监控";
+"Go to Privacy & Security → Input Monitoring, then click + to add KeyMeow." = "前往「隐私与安全性 → 输入监控」，然后点按「+」添加奇喵。";
+"+ drag into list" = "+ 拖入列表";
 "%ld key groups" = "%ld 组";
 "%ld seconds" = "%ld 秒";

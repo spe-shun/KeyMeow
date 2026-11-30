@@ -14,6 +14,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var awake = true
     private var sessionActive = true
     private var previewStep: DispatchWorkItem?
+    private lazy var settingsWindow = SettingsWindow()
+    private var accessWindow: InputAccessWindow?
+    private var accessTimer: Timer?
+    private var accessOpeningDeadline = Date.distantPast
 
     private enum Preference: String {
         case limit, lifetime, opacity
@@ -73,16 +77,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         workspace.addObserver(self, selector: #selector(workspaceChanged(_:)), name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
         applyPreferences()
         refreshCapture()
+        if ProcessInfo.processInfo.arguments.contains(SettingsWindow.reopenArgument) {
+            showSettings()
+        } else if !authorized && !paused && !defaults.bool(forKey: "didShowInputAccessGuide") {
+            showAccessGuide()
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         NSWorkspace.shared.notificationCenter.removeObserver(self)
+        endAccessGuide()
         monitor.stop()
         clearDisplay()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        statusItem?.button?.performClick(nil)
+        if accessWindow != nil {
+            showAccessGuide()
+        } else if settingsWindow.isVisible {
+            showSettings()
+        } else {
+            statusItem?.button?.performClick(nil)
+        }
         return false
     }
 
@@ -95,13 +111,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         default: break
         }
         if !awake || !sessionActive || IsSecureEventInputEnabled() { clearDisplay() }
+        if !awake || !sessionActive { endAccessGuide() }
         refreshCapture()
+        positionAccessGuide()
     }
 
     private var paused: Bool { defaults.bool(forKey: "paused") }
 
     private func refreshCapture() {
         authorized = CGPreflightListenEventAccess()
+        if authorized && accessWindow != nil { endAccessGuide() }
         let shouldListen = authorized && !paused && awake && sessionActive
         if shouldListen && (!listening || !monitor.isRunning) {
             listening = monitor.start()
@@ -141,7 +160,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private var position: RibbonPosition {
-        defaults.string(forKey: "position").flatMap(RibbonPosition.init(rawValue:)) ?? .bottomRight
+        defaults.string(forKey: "position").flatMap(RibbonPosition.init(rawValue:)) ?? .initial
     }
 
     private func applyPreferences() {
@@ -154,9 +173,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         refreshCapture()
         menu.removeAllItems()
         if !authorized {
-            add(String(localized: "Allow Input Monitoring…"), action: #selector(grantAccess))
-        } else if !paused && !listening {
-            add(String(localized: "Restart Input Monitoring"), action: #selector(retry))
+            add(String(localized: "Allow Input Monitoring…"), action: #selector(showAccessGuide))
+        } else {
+            add(String(localized: "Input Monitoring Settings…"), action: #selector(showAccessGuide))
+            if !paused && !listening {
+                add(String(localized: "Restart Input Monitoring"), action: #selector(retry))
+            }
         }
         if authorized || paused {
             let title = paused ? String(localized: "Resume Showing Keystrokes") : String(localized: "Pause Showing Keystrokes")
@@ -183,6 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(parent)
         }
         menu.addItem(.separator())
+        add(String(localized: "Settings…"), action: #selector(showSettings), key: ",")
         add(String(localized: "Quit \(displayName)"), action: #selector(quit), key: "q")
     }
 
@@ -232,12 +255,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func retry() { refreshCapture() }
 
-    @objc private func grantAccess() {
-        if !CGRequestListenEventAccess(),
-           let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
-            NSWorkspace.shared.open(url)
+    @objc private func showSettings() {
+        endAccessGuide()
+        settingsWindow.present()
+    }
+
+    @objc private func showAccessGuide() {
+        let privacyPane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")!
+        guard NSWorkspace.shared.open(privacyPane) else {
+            endAccessGuide()
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Open Input Monitoring in System Settings")
+            alert.informativeText = String(localized: "Go to Privacy & Security → Input Monitoring, then click + to add KeyMeow.")
+            alert.runModal()
+            return
         }
         refreshCapture()
+        guard !authorized else { return }
+        // Launch Services can finish opening the URL before Settings creates its window.
+        accessOpeningDeadline = Date().addingTimeInterval(15)
+        if accessWindow == nil {
+            accessWindow = InputAccessWindow()
+            let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+                self?.refreshCapture()
+                self?.positionAccessGuide()
+            }
+            timer.tolerance = 0.05
+            accessTimer = timer
+            RunLoop.main.add(timer, forMode: .common)
+        }
+        positionAccessGuide()
+    }
+
+    private func positionAccessGuide() {
+        guard let guide = accessWindow else { return }
+        if let frame = InputSettingsAnchor.currentFrame(preferredSize: InputAccessWindow.preferredSize) {
+            if !guide.isVisible { defaults.set(true, forKey: "didShowInputAccessGuide") }
+            guide.show(at: frame)
+        } else if guide.isVisible || Date() >= accessOpeningDeadline {
+            endAccessGuide()
+        }
+    }
+
+    private func endAccessGuide() {
+        accessTimer?.invalidate()
+        accessTimer = nil
+        accessWindow?.close()
+        accessWindow = nil
     }
 
     // A bounded sequence also lets people try the overlay before granting access.

@@ -3,6 +3,8 @@ import AppKit
 enum RibbonPosition: String, CaseIterable {
     case topLeft, topCenter, topRight, bottomLeft, bottomCenter, bottomRight
 
+    static let initial: Self = .bottomCenter
+
     var title: String {
         switch self {
         case .topLeft: return String(localized: "Top Left")

@@ -1,34 +1,42 @@
-# 奇喵 · KeyMeow
+# KeyMeow
 
-奇喵在 Mac 屏幕上实时显示按键和快捷键，适合录屏、演示和教学。组合键显示在一颗键帽上。快速连按同一个键时，键帽最多叠三层，右上角的数字显示实际次数。
+[简体中文](README.zh-CN.md)
 
-![暖瓷黄主题展示快捷键和连续按下四次方向键的效果](docs/media/hero.gif)
+KeyMeow shows the keys you press on screen during presentations, tutorials, and recordings on macOS. A shortcut such as ⌘ K appears on a single keycap. If you tap the same key repeatedly, the keycaps stack up to three deep and a number in the upper-right corner shows the full count.
 
-## 开始使用
+![Porcelain Yellow keycaps showing shortcuts and four taps of the right arrow key](docs/media/hero.gif)
 
-1. [下载 macOS 版](https://github.com/spe-shun/KeyMeow/releases/latest)，解压后将 `KeyMeow.app` 移入「应用程序」并打开。支持 macOS 13 及以上版本，兼容 Apple Silicon 和 Intel。
-2. 点击菜单栏的猫耳图标，选择「预览按键效果」即可试用。
-3. 要显示自己的按键，选择「允许输入监控…」，在「系统设置 → 隐私与安全性 → 输入监控」中启用奇喵。如果系统提示重新打开应用，请按提示操作。
+## Getting started
 
-界面随系统语言切换，支持英语、简体中文、繁体中文和日语，其他语言使用英语。
+Download KeyMeow 0.1.0 for macOS 13 or later. [Apple Silicon (M series)](https://github.com/spe-shun/KeyMeow/releases/download/v0.1.0/KeyMeow-0.1.0-arm64.dmg) · [Intel](https://github.com/spe-shun/KeyMeow/releases/download/v0.1.0/KeyMeow-0.1.0-x86_64.dmg)
 
-## 主题
+1. Open the downloaded DMG, drag `KeyMeow.app` to **Applications**, then open KeyMeow from Applications.
+2. To preview the overlay, click the cat icon in the menu bar and choose **Preview Keystrokes**. The preview works before you grant permission.
+3. To show your own keystrokes, choose **Allow Input Monitoring…**. On first launch, KeyMeow opens **System Settings → Privacy & Security → Input Monitoring** if it needs permission. If KeyMeow is already listed, turn on its switch. Otherwise, drag KeyMeow from the bottom of the window up into the list and turn it on. You can also add the app with **+**. Reopen KeyMeow if macOS asks.
 
-- **暖瓷黄**为默认主题。最新按键呈猫耳图标的暖黄色，较早的按键呈深棕色。
-- **液态玻璃**在 macOS 26 及以上版本使用系统 Liquid Glass，较早版本使用系统磨砂材质。
-- **经典 Mac**采用系统按钮的外观，随 macOS 切换深浅颜色。
+## Themes
 
-![同一组按键在暖瓷黄、液态玻璃和经典 Mac 下的效果](docs/media/styles.png)
+Choose a theme from the cat menu under **Theme**.
 
-## 显示设置
+- **Porcelain Yellow** is the default. The most recent keycap uses the warm yellow of the app icon, and earlier keys appear in dark brown.
+- **Liquid Glass** uses the system glass material on macOS 26 and later, and a system blur on earlier versions.
+- **Classic Mac** uses native macOS buttons and follows the system’s light or dark appearance.
 
-默认在右下角显示最近 4 组按键，每组从首次按下起保留 3 秒。可在菜单中调整位置、数量、停留时间和不透明度。浮层允许点击穿透，使用多台显示器时跟随鼠标所在的屏幕。开启系统的「减弱动态效果」后，键帽在选定位置淡入淡出。
+![The same shortcut sequence in Porcelain Yellow, Liquid Glass, and Classic Mac](docs/media/styles.png)
 
-支持方向键、修饰键、组合键、F1–F20 和系统送达的媒体键。按键历史只保存在内存中。检测到系统安全输入时，奇喵会清空浮层。选择「暂停显示按键」即可停止监听。
+## Display and language
 
-## 从源码构建
+By default, the overlay shows the last four key groups at the bottom center of the screen. Each group stays on screen for three seconds from its first press. Use the menu to adjust the position, number of groups, duration, and opacity. Clicks pass through the overlay. On multiple displays, it follows the pointer. With Reduce Motion enabled, keycaps fade in and out in place.
 
-安装 Xcode 26 或更高版本，在仓库目录运行：
+Under **Settings… → Language**, choose **Follow System**, English, Simplified Chinese, Traditional Chinese, or Japanese. English is the fallback. Select **Apply and Reopen** to use a new language. Settings also shows the project description and app version.
+
+## Keys and privacy
+
+KeyMeow displays letters, shortcuts, modifiers, arrow keys, F1–F20, and media keys delivered by macOS. Keystroke history stays in memory. KeyMeow clears the overlay when it detects Secure Input. Choose **Pause Showing Keystrokes** to stop monitoring.
+
+## Build from source
+
+With Xcode 26 or later installed, run these commands from the repository root.
 
 ```sh
 ./build.sh

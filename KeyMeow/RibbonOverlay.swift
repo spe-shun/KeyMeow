@@ -16,7 +16,7 @@ final class RibbonOverlay: NSObject {
     private var lifetime: TimeInterval = 3
     private var opacity: CGFloat = 0.70
     private var theme: RibbonTheme = .original
-    private var position: RibbonPosition = .bottomRight
+    private var position: RibbonPosition = .initial
 
     override init() {
         super.init()

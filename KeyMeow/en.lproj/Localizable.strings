@@ -41,3 +41,17 @@
 "Keyboard Brightness +" = "Keyboard Brightness +";
 "Keyboard Brightness −" = "Keyboard Brightness −";
 "Keyboard Backlight" = "Keyboard Backlight";
+
+"Settings…" = "Settings…";
+"Settings" = "Settings";
+"Language" = "Language";
+"Follow System" = "Follow System";
+"Apply and Reopen" = "Apply and Reopen";
+"About KeyMeow" = "About KeyMeow";
+"Version %@" = "Version %@";
+"Show keystrokes and shortcuts on screen during presentations and recordings." = "Show keystrokes and shortcuts on screen during presentations and recordings.";
+"View on GitHub" = "View on GitHub";
+"Input Monitoring Settings…" = "Input Monitoring Settings…";
+"Open Input Monitoring in System Settings" = "Open Input Monitoring in System Settings";
+"Go to Privacy & Security → Input Monitoring, then click + to add KeyMeow." = "Go to Privacy & Security → Input Monitoring, then click + to add KeyMeow.";
+"+ drag into list" = "+ drag into list";
