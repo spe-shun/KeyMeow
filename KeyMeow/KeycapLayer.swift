@@ -1,6 +1,23 @@
 import AppKit
 import QuartzCore
 
+// Shared with the app icon: warm porcelain, champagne and charcoal.
+private enum Porcelain {
+    static let glaze = color(0xfffaf1)
+    static let ivory = color(0xeee6da)
+    static let champagne = color(0xecd6af)
+    static let sand = color(0xc6b9a8)
+    static let smoke = color(0x625950)
+    static let graphite = color(0x423c37)
+    static let ink = color(0x292420)
+
+    static func color(_ rgb: UInt32) -> NSColor {
+        NSColor(srgbRed: CGFloat((rgb >> 16) & 255) / 255,
+                green: CGFloat((rgb >> 8) & 255) / 255,
+                blue: CGFloat(rgb & 255) / 255, alpha: 1)
+    }
+}
+
 private final class KeycapView: NSView {
     var appearanceChanged: (() -> Void)?
 
@@ -14,7 +31,7 @@ private final class KeycapView: NSView {
 final class KeycapLayer {
     static let height: CGFloat = 55
     private static let titleFont = NSFont.systemFont(ofSize: 27, weight: .medium)
-    private static let countFont = NSFont.monospacedDigitSystemFont(ofSize: 14, weight: .medium)
+    private static let countFont = NSFont.monospacedDigitSystemFont(ofSize: 14, weight: .semibold)
 
     private let host = KeycapView()
     var view: NSView { host }
@@ -47,7 +64,7 @@ final class KeycapLayer {
         foreground.wantsLayer = true
         foreground.autoresizingMask = [.width, .height]
         host.addSubview(foreground)
-        face.shadowColor = NSColor(srgbRed: 0, green: 0.06, blue: 0.08, alpha: 1).cgColor
+        face.shadowColor = Porcelain.ink.cgColor
         face.shadowOffset = CGSize(width: 0, height: -3)
         silver.startPoint = CGPoint(x: 0.5, y: 1)
         silver.endPoint = CGPoint(x: 0.5, y: 0)
@@ -70,6 +87,8 @@ final class KeycapLayer {
             textLayer.fontSize = font.pointSize
             textLayer.alignmentMode = .center
             textLayer.truncationMode = .end
+            textLayer.shadowOffset = .zero
+            textLayer.shadowRadius = 1
             face.addSublayer(textLayer)
         }
         title.string = label
@@ -135,12 +154,12 @@ final class KeycapLayer {
         }
 
         let latest = depth == 0
-        let emphasis = 1 - min(0.35, Double(depth) * 0.105)
+        // De-emphasize older surfaces, keeping symbols and repeat counts at full contrast.
+        let surfaceAlpha = opacity * (1 - min(0.24, CGFloat(depth) * 0.065))
         CATransaction.begin()
         CATransaction.setDisableActions(!sameTheme)
         CATransaction.setAnimationDuration(0.16)
         defer { CATransaction.commit() }
-        face.opacity = Float(emphasis)
         face.cornerRadius = theme == .classic ? 7 : 13
         face.cornerCurve = .continuous
         silver.isHidden = theme != .classic
@@ -148,45 +167,62 @@ final class KeycapLayer {
         groove.isHidden = theme == .glass
         glassEdge.isHidden = theme != .glass
 
-        let ink: NSColor
+        let lightInk: Bool
         switch theme {
         case .original:
-            let fill = latest
-                ? NSColor(srgbRed: 0.988, green: 0.961, blue: 0.859, alpha: opacity)
-                : NSColor(srgbRed: 0.067, green: 0.125, blue: 0.141, alpha: opacity)
-            ink = latest
-                ? NSColor(srgbRed: 0.090, green: 0.161, blue: 0.165, alpha: 1)
-                : NSColor(srgbRed: 0.992, green: 0.988, blue: 0.949, alpha: 1)
-            face.backgroundColor = fill.cgColor
+            lightInk = !latest
+            let fill = latest ? Porcelain.glaze : Porcelain.ink
+            face.backgroundColor = fill.withAlphaComponent(surfaceAlpha).cgColor
             face.borderWidth = 1
-            face.borderColor = NSColor.white.withAlphaComponent(0.56).cgColor
-            face.shadowOpacity = 0.27
+            face.borderColor = Porcelain.ivory.withAlphaComponent(latest ? 0.75 : 0.43).cgColor
+            face.shadowOpacity = 0.25
             face.shadowRadius = 5
-            groove.backgroundColor = (latest ? NSColor.black : NSColor.white).withAlphaComponent(0.20).cgColor
+            groove.backgroundColor = (latest ? Porcelain.smoke : Porcelain.champagne)
+                .withAlphaComponent(0.35 * surfaceAlpha).cgColor
 
         case .glass:
-            material?.alphaValue = opacity * emphasis
-            glassEdge.colors = [0.82, 0.10, 0.43].map { NSColor.white.withAlphaComponent($0 * opacity).cgColor }
-            ink = dark ? .white : NSColor(white: 0.08, alpha: 1)
-            face.backgroundColor = nil
+            lightInk = dark
+            material?.alphaValue = surfaceAlpha
+            // The same translucent glaze warms the system glass and the earlier popover material.
+            let tint = dark ? Porcelain.graphite : Porcelain.champagne
+            face.backgroundColor = tint.withAlphaComponent(surfaceAlpha * (dark ? 0.30 : 0.23)).cgColor
+            glassEdge.colors = [
+                Porcelain.glaze.withAlphaComponent(0.88 * surfaceAlpha).cgColor,
+                Porcelain.ivory.withAlphaComponent(0.10 * surfaceAlpha).cgColor,
+                Porcelain.champagne.withAlphaComponent(0.50 * surfaceAlpha).cgColor
+            ]
             face.borderWidth = 0
             face.shadowOpacity = 0
 
         case .classic:
-            let top: CGFloat = dark ? (latest ? 0.42 : 0.34) : (latest ? 0.99 : 0.89)
-            let bottom = top - (dark ? 0.16 : 0.20)
-            ink = dark ? .white : NSColor(white: 0.12, alpha: 1)
+            lightInk = dark
+            let top: NSColor
+            let bottom: NSColor
+            if dark {
+                top = latest ? Porcelain.smoke : Porcelain.color(0x534c45)
+                bottom = latest ? Porcelain.graphite : Porcelain.color(0x332e2a)
+            } else {
+                top = latest ? Porcelain.glaze : Porcelain.ivory
+                bottom = latest ? Porcelain.color(0xded6ca) : Porcelain.sand
+            }
             face.backgroundColor = nil
             face.borderWidth = 1
-            face.borderColor = NSColor(white: dark ? 0.06 : 0.34, alpha: opacity).cgColor
+            face.borderColor = (dark ? Porcelain.ink : Porcelain.smoke).withAlphaComponent(surfaceAlpha).cgColor
             face.shadowOpacity = 0.20
             face.shadowRadius = 2
-            silver.colors = [top, bottom].map { NSColor(white: $0, alpha: opacity).cgColor }
-            inset.borderColor = NSColor(white: 1, alpha: (dark ? 0.29 : 0.92) * opacity).cgColor
-            groove.backgroundColor = NSColor(white: 0, alpha: 0.25 * opacity).cgColor
+            silver.colors = [top, bottom].map { $0.withAlphaComponent(surfaceAlpha).cgColor }
+            inset.borderColor = Porcelain.glaze.withAlphaComponent((dark ? 0.32 : 0.92) * surfaceAlpha).cgColor
+            groove.backgroundColor = Porcelain.ink.withAlphaComponent(0.30 * surfaceAlpha).cgColor
         }
-        title.foregroundColor = ink.cgColor
-        badge.foregroundColor = ink.cgColor
+
+        let ink = lightInk ? Porcelain.glaze : Porcelain.ink
+        let halo = lightInk ? Porcelain.ink : Porcelain.glaze
+        for text in [title, badge] {
+            text.foregroundColor = ink.cgColor
+            text.shadowColor = halo.cgColor
+            // A tight opposing edge keeps thin glyphs legible over a low-opacity keycap.
+            text.shadowOpacity = Float(min(0.9, max(0, 2 * (0.65 - surfaceAlpha))))
+        }
     }
 
     private func makeGlass() -> NSView {

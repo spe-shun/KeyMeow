@@ -5,8 +5,8 @@ enum RibbonTheme: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .glass: return "液态玻璃"
-        case .original: return "原版双色"
+        case .glass: return "暖瓷玻璃"
+        case .original: return "暖瓷双色"
         case .classic: return "经典 Mac"
         }
     }

@@ -3,6 +3,7 @@ import Carbon.HIToolbox
 import CoreGraphics
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private let displayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "奇喵 · KeyMeow"
     private let overlay = RibbonOverlay()
     private let monitor = KeyboardMonitor()
     private let defaults = UserDefaults.standard
@@ -109,10 +110,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if let button = statusItem?.button {
             let state = paused ? "已暂停" : (listening ? "正在显示按键" : (authorized ? "监听尚未启动" : "等待输入监控权限"))
-            let toolTip = "KeyRibbon · " + state
+            let toolTip = displayName + " · " + state
             guard button.toolTip != toolTip else { return }
             button.image = paused ? StatusIcon.paused : StatusIcon.active
-            button.setAccessibilityLabel("KeyRibbon，" + state)
+            button.setAccessibilityLabel(displayName + "，" + state)
             button.imagePosition = .imageLeading
             button.title = !authorized && !paused ? " 启用按键显示" : ""
             button.toolTip = toolTip
@@ -170,7 +171,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(parent)
         }
         menu.addItem(.separator())
-        add("退出 KeyRibbon", action: #selector(quit), key: "q")
+        add("退出" + displayName, action: #selector(quit), key: "q")
     }
 
     private func add(_ title: String, action: Selector, key: String = "") {
