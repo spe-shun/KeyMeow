@@ -1,10 +1,10 @@
 # KeyMeow
 
-[简体中文](README.zh-CN.md)
+[简体中文 · Mac 按键显示指南](README.zh-CN.md)
 
 ![Golden Shaded keycaps show the shortcuts to zoom a cat illustration on a simulated Mac desktop. Calico keycaps stack as four right-arrow presses turn the pages.](docs/media/hero.gif)
 
-KeyMeow shows the keys you press on screen during presentations, tutorials, and recordings on macOS. A shortcut such as ⌘ K appears on a single keycap. If you tap the same key repeatedly, the keycaps stack up to three deep and a number in the upper-right corner shows the full count.
+KeyMeow is a macOS keystroke visualizer for presentations, tutorials, and screencasts. Its on-screen overlay shows each key you press and groups keyboard shortcuts such as ⌘ K on a single keycap. If you tap the same key repeatedly, the keycaps stack up to three deep and a number in the upper-right corner shows the full count.
 
 ## Getting started
 
