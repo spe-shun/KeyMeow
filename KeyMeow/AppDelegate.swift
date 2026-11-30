@@ -3,7 +3,7 @@ import Carbon.HIToolbox
 import CoreGraphics
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    private let displayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "奇喵 · KeyMeow"
+    private let displayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "KeyMeow"
     private let overlay = RibbonOverlay()
     private let monitor = KeyboardMonitor()
     private let defaults = UserDefaults.standard
@@ -36,17 +36,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         var title: String {
             switch self {
-            case .limit: return "最多显示"
-            case .lifetime: return "最长停留"
-            case .opacity: return "键帽不透明度"
+            case .limit: return String(localized: "Maximum Key Groups")
+            case .lifetime: return String(localized: "Display Duration")
+            case .opacity: return String(localized: "Keycap Opacity")
             }
         }
 
         func display(_ value: Int) -> String {
             switch self {
-            case .limit: return "\(value) 组"
-            case .lifetime: return "\(value) 秒"
-            case .opacity: return "\(value)%"
+            case .limit:
+                return String.localizedStringWithFormat(NSLocalizedString("%ld key groups", comment: "Maximum visible key groups"), value)
+            case .lifetime:
+                return String.localizedStringWithFormat(NSLocalizedString("%ld seconds", comment: "Time each group stays on screen"), value)
+            case .opacity: return (Double(value) / 100).formatted(.percent)
             }
         }
     }
@@ -109,13 +111,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             clearDisplay()
         }
         if let button = statusItem?.button {
-            let state = paused ? "已暂停" : (listening ? "正在显示按键" : (authorized ? "监听尚未启动" : "等待输入监控权限"))
-            let toolTip = displayName + " · " + state
+            let state: String
+            if paused {
+                state = String(localized: "Paused")
+            } else if listening {
+                state = String(localized: "Showing keystrokes")
+            } else if authorized {
+                state = String(localized: "Input monitoring is inactive")
+            } else {
+                state = String(localized: "Waiting for Input Monitoring permission")
+            }
+            let toolTip = String(localized: "\(displayName) · \(state)")
             guard button.toolTip != toolTip else { return }
             button.image = paused ? StatusIcon.paused : StatusIcon.active
-            button.setAccessibilityLabel(displayName + "，" + state)
+            button.setAccessibilityLabel(String(localized: "\(displayName), \(state)"))
             button.imagePosition = .imageLeading
-            button.title = !authorized && !paused ? " 启用按键显示" : ""
+            button.title = !authorized && !paused ? " " + String(localized: "Enable Keystroke Display") : ""
             button.toolTip = toolTip
         }
     }
@@ -126,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private var theme: RibbonTheme {
-        defaults.string(forKey: "theme").flatMap(RibbonTheme.init(rawValue:)) ?? .glass
+        defaults.string(forKey: "theme").flatMap(RibbonTheme.init(rawValue:)) ?? .original
     }
 
     private var position: RibbonPosition {
@@ -143,18 +154,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         refreshCapture()
         menu.removeAllItems()
         if !authorized {
-            add("允许输入监控…", action: #selector(grantAccess))
+            add(String(localized: "Allow Input Monitoring…"), action: #selector(grantAccess))
         } else if !paused && !listening {
-            add("重新启动监听", action: #selector(retry))
+            add(String(localized: "Restart Input Monitoring"), action: #selector(retry))
         }
         if authorized || paused {
-            add(paused ? "恢复显示按键" : "暂停显示按键", action: #selector(togglePause))
+            let title = paused ? String(localized: "Resume Showing Keystrokes") : String(localized: "Pause Showing Keystrokes")
+            add(title, action: #selector(togglePause))
         }
-        add("预览按键效果", action: #selector(preview))
+        add(String(localized: "Preview Keystrokes"), action: #selector(preview))
         menu.addItem(.separator())
-        addChoiceMenu("主题", choices: RibbonTheme.allCases.map { ($0.title, $0.rawValue) },
+        addChoiceMenu(String(localized: "Theme"), choices: RibbonTheme.allCases.map { ($0.title, $0.rawValue) },
                       selected: theme.rawValue, action: #selector(changeTheme(_:)))
-        addChoiceMenu("浮层位置", choices: RibbonPosition.allCases.map { ($0.title, $0.rawValue) },
+        addChoiceMenu(String(localized: "Overlay Position"), choices: RibbonPosition.allCases.map { ($0.title, $0.rawValue) },
                       selected: position.rawValue, action: #selector(changePosition(_:)))
         for preference in [Preference.limit, .lifetime, .opacity] {
             let parent = NSMenuItem(title: preference.title, action: nil, keyEquivalent: "")
@@ -171,7 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(parent)
         }
         menu.addItem(.separator())
-        add("退出" + displayName, action: #selector(quit), key: "q")
+        add(String(localized: "Quit \(displayName)"), action: #selector(quit), key: "q")
     }
 
     private func add(_ title: String, action: Selector, key: String = "") {

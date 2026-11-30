@@ -114,20 +114,30 @@ struct KeyLabelDecoder {
         kVK_F11: "F11", kVK_F12: "F12", kVK_F13: "F13", kVK_F14: "F14", kVK_F15: "F15",
         kVK_F16: "F16", kVK_F17: "F17", kVK_F18: "F18", kVK_F19: "F19", kVK_F20: "F20",
         kVK_LeftArrow: "←", kVK_RightArrow: "→", kVK_UpArrow: "↑", kVK_DownArrow: "↓",
-        kVK_Escape: "⎋", kVK_Return: "↩", kVK_Tab: "⇥", kVK_Space: "Space",
+        kVK_Escape: "⎋", kVK_Return: "↩", kVK_Tab: "⇥", kVK_Space: String(localized: "Space"),
         kVK_Delete: "⌫", kVK_ForwardDelete: "⌦", kVK_Home: "↖", kVK_End: "↘",
-        kVK_PageUp: "⇞", kVK_PageDown: "⇟", kVK_Help: "Help", kVK_ANSI_KeypadEnter: "⌤",
-        kVK_ANSI_KeypadClear: "Clear", kVK_JIS_Kana: "かな", kVK_JIS_Eisu: "英数",
-        kVK_VolumeUp: "音量+", kVK_VolumeDown: "音量−", kVK_Mute: "静音"
+        kVK_PageUp: "⇞", kVK_PageDown: "⇟", kVK_Help: String(localized: "Help"), kVK_ANSI_KeypadEnter: "⌤",
+        kVK_ANSI_KeypadClear: String(localized: "Clear"), kVK_JIS_Kana: "かな", kVK_JIS_Eisu: "英数",
+        kVK_VolumeUp: String(localized: "Volume +"),
+        kVK_VolumeDown: String(localized: "Volume −"),
+        kVK_Mute: String(localized: "Mute")
     ]
 
     private static let mediaNames: [Int32: String] = [
-        NX_KEYTYPE_SOUND_UP: "音量+", NX_KEYTYPE_SOUND_DOWN: "音量−", NX_KEYTYPE_MUTE: "静音",
-        NX_KEYTYPE_BRIGHTNESS_UP: "亮度+", NX_KEYTYPE_BRIGHTNESS_DOWN: "亮度−",
-        NX_KEYTYPE_PLAY: "播放/暂停", NX_KEYTYPE_NEXT: "下一首", NX_KEYTYPE_PREVIOUS: "上一首",
-        NX_KEYTYPE_FAST: "快进", NX_KEYTYPE_REWIND: "快退", NX_KEYTYPE_EJECT: "⏏",
-        NX_KEYTYPE_ILLUMINATION_UP: "键盘亮度+", NX_KEYTYPE_ILLUMINATION_DOWN: "键盘亮度−",
-        NX_KEYTYPE_ILLUMINATION_TOGGLE: "键盘背光"
+        NX_KEYTYPE_SOUND_UP: String(localized: "Volume +"),
+        NX_KEYTYPE_SOUND_DOWN: String(localized: "Volume −"),
+        NX_KEYTYPE_MUTE: String(localized: "Mute"),
+        NX_KEYTYPE_BRIGHTNESS_UP: String(localized: "Brightness +"),
+        NX_KEYTYPE_BRIGHTNESS_DOWN: String(localized: "Brightness −"),
+        NX_KEYTYPE_PLAY: String(localized: "Play/Pause"),
+        NX_KEYTYPE_NEXT: String(localized: "Next Track"),
+        NX_KEYTYPE_PREVIOUS: String(localized: "Previous Track"),
+        NX_KEYTYPE_FAST: String(localized: "Fast Forward"),
+        NX_KEYTYPE_REWIND: String(localized: "Rewind"),
+        NX_KEYTYPE_EJECT: "⏏",
+        NX_KEYTYPE_ILLUMINATION_UP: String(localized: "Keyboard Brightness +"),
+        NX_KEYTYPE_ILLUMINATION_DOWN: String(localized: "Keyboard Brightness −"),
+        NX_KEYTYPE_ILLUMINATION_TOGGLE: String(localized: "Keyboard Backlight")
     ]
 
     private var held: CGEventFlags = []

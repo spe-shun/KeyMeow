@@ -5,12 +5,12 @@ enum RibbonPosition: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .topLeft: return "左上"
-        case .topCenter: return "上方居中"
-        case .topRight: return "右上"
-        case .bottomLeft: return "左下"
-        case .bottomCenter: return "下方居中"
-        case .bottomRight: return "右下"
+        case .topLeft: return String(localized: "Top Left")
+        case .topCenter: return String(localized: "Top Center")
+        case .topRight: return String(localized: "Top Right")
+        case .bottomLeft: return String(localized: "Bottom Left")
+        case .bottomCenter: return String(localized: "Bottom Center")
+        case .bottomRight: return String(localized: "Bottom Right")
         }
     }
 

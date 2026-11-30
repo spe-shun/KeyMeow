@@ -15,7 +15,7 @@ final class RibbonOverlay: NSObject {
     private var limit = 4
     private var lifetime: TimeInterval = 3
     private var opacity: CGFloat = 0.70
-    private var theme: RibbonTheme = .glass
+    private var theme: RibbonTheme = .original
     private var position: RibbonPosition = .bottomRight
 
     override init() {
@@ -133,7 +133,7 @@ final class RibbonOverlay: NSObject {
         var overflow = widths.reduce(0, +) - available
         // Cap the widest faces first so short keys keep their natural proportions.
         for index in widths.indices.sorted(by: { widths[$0] > widths[$1] }) where overflow > 0 {
-            let shrink = min(overflow, max(0, widths[index] - 60))
+            let shrink = min(overflow, max(0, widths[index] - cards[index].minimumWidth))
             widths[index] -= shrink
             overflow -= shrink
         }
@@ -148,8 +148,8 @@ final class RibbonOverlay: NSObject {
             let width = widths[index]
             let baseX = right - width
             let currentX = card === newCard ? right + 36 : (card.layer.presentation()?.frame.minX ?? baseX)
-            card.size(width: width, scale: panel.backingScaleFactor)
             card.style(depth: cards.count - index - 1, opacity: opacity, theme: theme)
+            card.size(width: width, scale: panel.backingScaleFactor)
             card.move(to: baseX, initialX: currentX, now: now, lifetime: lifetime, reduceMotion: reduceMotion)
             if refreshFade { card.fade(age: now - card.born, lifetime: lifetime) }
             right = baseX - gap

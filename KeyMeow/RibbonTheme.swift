@@ -1,13 +1,13 @@
 import Foundation
 
 enum RibbonTheme: String, CaseIterable {
-    case glass, original, classic
+    case original, glass, classic
 
     var title: String {
         switch self {
-        case .glass: return "暖瓷玻璃"
-        case .original: return "暖瓷双色"
-        case .classic: return "经典 Mac"
+        case .glass: return String(localized: "Liquid Glass")
+        case .original: return String(localized: "Porcelain Yellow")
+        case .classic: return String(localized: "Classic Mac")
         }
     }
 }

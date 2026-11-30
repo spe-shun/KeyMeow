@@ -1,17 +1,17 @@
 import AppKit
 import QuartzCore
 
-// Shared with the app icon: warm porcelain, champagne and charcoal.
+// The champagne face and earthen sidewall come from the app icon.
 private enum Porcelain {
-    static let glaze = color(0xfffaf1)
-    static let ivory = color(0xeee6da)
+    static let glaze = color(0xfff1d5)
     static let champagne = color(0xecd6af)
-    static let sand = color(0xc6b9a8)
-    static let smoke = color(0x625950)
-    static let graphite = color(0x423c37)
-    static let ink = color(0x292420)
+    static let honey = color(0xdfc196)
+    static let ochre = color(0xb69871)
+    static let bronze = color(0x977a56)
+    static let cocoa = color(0x5b4e42)
+    static let ink = color(0x362c25)
 
-    static func color(_ rgb: UInt32) -> NSColor {
+    private static func color(_ rgb: UInt32) -> NSColor {
         NSColor(srgbRed: CGFloat((rgb >> 16) & 255) / 255,
                 green: CGFloat((rgb >> 8) & 255) / 255,
                 blue: CGFloat(rgb & 255) / 255, alpha: 1)
@@ -29,30 +29,33 @@ private final class KeycapView: NSView {
 
 /// One layer-backed AppKit view moves and fades both the material and its single set of glyphs.
 final class KeycapLayer {
-    static let height: CGFloat = 55
+    private static let faceHeight: CGFloat = 55
+    private static let plateOffset: CGFloat = 4
+    private static let badgeHeight: CGFloat = 18
+    static let height = faceHeight + 2 * plateOffset + 6
     private static let titleFont = NSFont.systemFont(ofSize: 27, weight: .medium)
-    private static let countFont = NSFont.monospacedDigitSystemFont(ofSize: 14, weight: .semibold)
+    private static let countFont = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
 
     private let host = KeycapView()
     var view: NSView { host }
     var layer: CALayer { host.layer! }
     private let foreground = NSView()
     private var material: NSView?
-    private let silver = CAGradientLayer()
+    private let backingPlates = [CAShapeLayer(), CAShapeLayer()]
+    private let glazeGradient = CAGradientLayer()
     private let inset = CALayer()
-    private let glassEdge = CAGradientLayer()
-    private let edgeMask = CAShapeLayer()
     let label: String
     let born: CFTimeInterval
     var lastPress: CFTimeInterval
     private(set) var count = 1
     private let face = CALayer()
     private let title = CATextLayer()
+    private let badgePill = CALayer()
     private let badge = CATextLayer()
     private let groove = CALayer()
     private let titleWidth: CGFloat
     private var badgeWidth: CGFloat = 0
-    private var lastStyle: (depth: Int, opacity: CGFloat, theme: RibbonTheme, dark: Bool)?
+    private var lastStyle: (depth: Int, opacity: CGFloat, theme: RibbonTheme, appearance: NSAppearance.Name)?
 
     init(label: String, now: CFTimeInterval, theme: RibbonTheme) {
         self.label = label
@@ -60,28 +63,27 @@ final class KeycapLayer {
         lastPress = now
         titleWidth = ceil((label as NSString).size(withAttributes: [.font: Self.titleFont]).width)
         host.wantsLayer = true
+        for (index, plate) in backingPlates.enumerated() {
+            plate.zPosition = -CGFloat(index + 1)
+            plate.isHidden = true
+            layer.addSublayer(plate)
+        }
         foreground.layer = face
         foreground.wantsLayer = true
-        foreground.autoresizingMask = [.width, .height]
         host.addSubview(foreground)
-        face.shadowColor = Porcelain.ink.cgColor
         face.shadowOffset = CGSize(width: 0, height: -3)
-        silver.startPoint = CGPoint(x: 0.5, y: 1)
-        silver.endPoint = CGPoint(x: 0.5, y: 0)
-        silver.cornerRadius = 6
-        face.addSublayer(silver)
+        glazeGradient.startPoint = CGPoint(x: 0.5, y: 1)
+        glazeGradient.endPoint = CGPoint(x: 0.5, y: 0)
+        face.addSublayer(glazeGradient)
         inset.cornerRadius = 5
         inset.borderWidth = 1
         face.addSublayer(inset)
-        glassEdge.startPoint = CGPoint(x: 0.2, y: 1)
-        glassEdge.endPoint = CGPoint(x: 0.8, y: 0)
-        glassEdge.locations = [0, 0.48, 1]
-        edgeMask.fillColor = nil
-        edgeMask.strokeColor = NSColor.white.cgColor
-        edgeMask.lineWidth = 1
-        glassEdge.mask = edgeMask
-        face.addSublayer(glassEdge)
-
+        badgePill.zPosition = 1
+        badgePill.cornerRadius = Self.badgeHeight / 2
+        badgePill.isHidden = true
+        layer.addSublayer(badgePill)
+        badgePill.addSublayer(badge)
+        face.addSublayer(title)
         for (textLayer, font) in [(title, Self.titleFont), (badge, Self.countFont)] {
             textLayer.font = font
             textLayer.fontSize = font.pointSize
@@ -89,10 +91,8 @@ final class KeycapLayer {
             textLayer.truncationMode = .end
             textLayer.shadowOffset = .zero
             textLayer.shadowRadius = 1
-            face.addSublayer(textLayer)
         }
         title.string = label
-        badge.isHidden = true
         face.addSublayer(groove)
         style(depth: 0, opacity: 0.70, theme: theme)
         host.appearanceChanged = { [weak self] in
@@ -102,59 +102,88 @@ final class KeycapLayer {
         }
     }
 
-    var idealWidth: CGFloat { max(60, titleWidth + badgeWidth + 32) }
+    private var stackWidth: CGFloat { CGFloat(min(count - 1, backingPlates.count)) * Self.plateOffset }
+    var minimumWidth: CGFloat { stackWidth + max(60, badgeWidth + 8) }
+    var idealWidth: CGFloat { max(minimumWidth, stackWidth + titleWidth + 32) }
 
     func increment(at now: CFTimeInterval) {
         count += 1
         lastPress = now
-        let string = "×\(count)"
+        let string = String(count)
         badge.string = string
-        badge.isHidden = false
-        badgeWidth = ceil((string as NSString).size(withAttributes: [.font: Self.countFont]).width) + 16
+        badgePill.isHidden = false
+        let textWidth = ceil((string as NSString).size(withAttributes: [.font: Self.countFont]).width)
+        badgeWidth = max(Self.badgeHeight, textWidth + 8)
+        layoutBadge()
     }
 
     func size(width: CGFloat, scale: CGFloat) {
-        let bounds = CGRect(x: 0, y: 0, width: width, height: Self.height)
-        host.setFrameSize(bounds.size)
-        foreground.frame = bounds
-        material?.frame = bounds
-        glassEdge.frame = bounds
-        edgeMask.contentsScale = scale
-        edgeMask.frame = bounds
-        edgeMask.path = CGPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5),
-                               cornerWidth: 12.5, cornerHeight: 12.5, transform: nil)
-        silver.frame = bounds.insetBy(dx: 1, dy: 1)
+        host.setFrameSize(CGSize(width: width, height: Self.height))
+        foreground.frame = CGRect(x: stackWidth, y: 2 * Self.plateOffset,
+                                  width: max(0, width - stackWidth), height: Self.faceHeight)
+        if let material { material.frame = material.frame(forAlignmentRect: foreground.frame) }
+        let bounds = foreground.bounds
+        glazeGradient.frame = bounds.insetBy(dx: 1, dy: 1)
         inset.frame = bounds.insetBy(dx: 2, dy: 2).offsetBy(dx: 0, dy: 0.5)
-        face.shadowPath = CGPath(roundedRect: bounds, cornerWidth: face.cornerRadius, cornerHeight: face.cornerRadius, transform: nil)
+        let radius = face.cornerRadius
+        face.shadowPath = CGPath(roundedRect: bounds, cornerWidth: radius, cornerHeight: radius, transform: nil)
+        var plateRect = foreground.frame.insetBy(dx: 0.5, dy: 0.5)
+        var coveringPath = CGPath(roundedRect: plateRect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+        for (index, plate) in backingPlates.enumerated() {
+            plate.isHidden = index >= count - 1
+            guard !plate.isHidden else { continue }
+            plateRect = plateRect.offsetBy(dx: -Self.plateOffset, dy: -Self.plateOffset)
+            let path = CGPath(roundedRect: plateRect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+            plate.frame = host.bounds
+            plate.contentsScale = scale
+            // Draw only the exposed rim so the desktop stays visible through translucent faces.
+            plate.path = path.subtracting(coveringPath)
+            coveringPath = path
+        }
         title.contentsScale = scale
         badge.contentsScale = scale
         let titleHeight = ceil(Self.titleFont.ascender - Self.titleFont.descender + Self.titleFont.leading)
-        title.frame = CGRect(x: 8, y: round((Self.height - titleHeight) / 2), width: max(0, width - badgeWidth - 16), height: titleHeight)
-        let badgeHeight = ceil(Self.countFont.ascender - Self.countFont.descender + Self.countFont.leading)
-        badge.frame = CGRect(x: width - badgeWidth - 5, y: round((Self.height - badgeHeight) / 2),
-                             width: badgeWidth, height: badgeHeight)
-        groove.frame = CGRect(x: 12, y: 3, width: max(0, width - 24), height: 1)
+        title.frame = CGRect(x: 8, y: round((bounds.height - titleHeight) / 2),
+                             width: max(0, bounds.width - 16), height: titleHeight)
+        groove.frame = CGRect(x: 12, y: 3, width: max(0, bounds.width - 24), height: 1)
+        layoutBadge()
+    }
+
+    private func layoutBadge() {
+        badgePill.frame = CGRect(x: foreground.frame.maxX - badgeWidth - 2,
+                                 y: Self.height - Self.badgeHeight, width: badgeWidth, height: Self.badgeHeight)
+        let textHeight = ceil(Self.countFont.ascender - Self.countFont.descender + Self.countFont.leading)
+        badge.frame = CGRect(x: 0, y: round((Self.badgeHeight - textHeight) / 2),
+                             width: badgeWidth, height: textHeight)
     }
 
     func style(depth: Int, opacity: CGFloat, theme: RibbonTheme) {
-        let dark = host.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        if let lastStyle, lastStyle == (depth, opacity, theme, dark) { return }
+        let appearance = host.effectiveAppearance
+        if let lastStyle, lastStyle == (depth, opacity, theme, appearance.name) { return }
         let sameTheme = lastStyle?.theme == theme
-        lastStyle = (depth, opacity, theme, dark)
+        lastStyle = (depth, opacity, theme, appearance.name)
         if !sameTheme {
             material?.removeFromSuperview()
-            material = nil
-            if theme == .glass {
-                let effect = makeGlass()
-                effect.frame = host.bounds
-                effect.autoresizingMask = [.width, .height]
-                host.addSubview(effect, positioned: .below, relativeTo: foreground)
-                material = effect
+            switch theme {
+            case .original:
+                material = nil
+            case .glass:
+                material = makeGlass()
+            case .classic:
+                let button = NSButton(frame: .zero)
+                button.bezelStyle = .flexiblePush
+                button.title = ""
+                button.focusRingType = .none
+                button.setAccessibilityElement(false)
+                material = button
+            }
+            if let material {
+                material.frame = material.frame(forAlignmentRect: foreground.frame)
+                host.addSubview(material, positioned: .below, relativeTo: foreground)
             }
         }
 
         let latest = depth == 0
-        // De-emphasize older surfaces, keeping symbols and repeat counts at full contrast.
         let surfaceAlpha = opacity * (1 - min(0.24, CGFloat(depth) * 0.065))
         CATransaction.begin()
         CATransaction.setDisableActions(!sameTheme)
@@ -162,66 +191,61 @@ final class KeycapLayer {
         defer { CATransaction.commit() }
         face.cornerRadius = theme == .classic ? 7 : 13
         face.cornerCurve = .continuous
-        silver.isHidden = theme != .classic
-        inset.isHidden = theme != .classic
-        groove.isHidden = theme == .glass
-        glassEdge.isHidden = theme != .glass
+        glazeGradient.isHidden = theme != .original
+        inset.isHidden = theme != .original
+        groove.isHidden = theme != .original
+        material?.alphaValue = surfaceAlpha
 
-        let lightInk: Bool
-        switch theme {
-        case .original:
-            lightInk = !latest
-            let fill = latest ? Porcelain.glaze : Porcelain.ink
-            face.backgroundColor = fill.withAlphaComponent(surfaceAlpha).cgColor
-            face.borderWidth = 1
-            face.borderColor = Porcelain.ivory.withAlphaComponent(latest ? 0.75 : 0.43).cgColor
-            face.shadowOpacity = 0.25
-            face.shadowRadius = 5
-            groove.backgroundColor = (latest ? Porcelain.smoke : Porcelain.champagne)
-                .withAlphaComponent(0.35 * surfaceAlpha).cgColor
-
-        case .glass:
-            lightInk = dark
-            material?.alphaValue = surfaceAlpha
-            // The same translucent glaze warms the system glass and the earlier popover material.
-            let tint = dark ? Porcelain.graphite : Porcelain.champagne
-            face.backgroundColor = tint.withAlphaComponent(surfaceAlpha * (dark ? 0.30 : 0.23)).cgColor
-            glassEdge.colors = [
-                Porcelain.glaze.withAlphaComponent(0.88 * surfaceAlpha).cgColor,
-                Porcelain.ivory.withAlphaComponent(0.10 * surfaceAlpha).cgColor,
-                Porcelain.champagne.withAlphaComponent(0.50 * surfaceAlpha).cgColor
-            ]
-            face.borderWidth = 0
-            face.shadowOpacity = 0
-
-        case .classic:
-            lightInk = dark
-            let top: NSColor
-            let bottom: NSColor
-            if dark {
-                top = latest ? Porcelain.smoke : Porcelain.color(0x534c45)
-                bottom = latest ? Porcelain.graphite : Porcelain.color(0x332e2a)
+        appearance.performAsCurrentDrawingAppearance {
+            let ink: NSColor
+            let halo: NSColor
+            let plateColors: [NSColor]
+            let plateEdge: NSColor
+            let badgeFill: NSColor
+            let badgeInk: NSColor
+            if theme == .original {
+                let stops = latest ? [Porcelain.champagne, Porcelain.honey] : [Porcelain.cocoa, Porcelain.ink]
+                glazeGradient.cornerRadius = face.cornerRadius - 1
+                glazeGradient.colors = stops.map { $0.withAlphaComponent(surfaceAlpha).cgColor }
+                inset.cornerRadius = face.cornerRadius - 2
+                inset.borderColor = Porcelain.glaze.withAlphaComponent(0.48 * surfaceAlpha).cgColor
+                groove.backgroundColor = Porcelain.bronze.withAlphaComponent(0.56 * surfaceAlpha).cgColor
+                face.borderWidth = 1
+                face.borderColor = Porcelain.bronze.withAlphaComponent(surfaceAlpha).cgColor
+                face.shadowColor = Porcelain.ink.cgColor
+                face.shadowOpacity = Float(0.22 * surfaceAlpha)
+                face.shadowRadius = 4
+                ink = latest ? Porcelain.ink : Porcelain.glaze
+                halo = latest ? Porcelain.glaze : Porcelain.ink
+                plateColors = latest ? [Porcelain.ochre, Porcelain.bronze] : [Porcelain.cocoa, Porcelain.ink]
+                plateEdge = Porcelain.ink.withAlphaComponent(0.45 * surfaceAlpha)
+                badgeFill = latest ? Porcelain.cocoa : Porcelain.champagne
+                badgeInk = latest ? Porcelain.glaze : Porcelain.ink
             } else {
-                top = latest ? Porcelain.glaze : Porcelain.ivory
-                bottom = latest ? Porcelain.color(0xded6ca) : Porcelain.sand
+                // AppKit draws the entire bezel or glass surface, including its highlights.
+                face.borderWidth = 0
+                face.shadowOpacity = 0
+                ink = .labelColor
+                let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                halo = dark ? .black : .white
+                plateColors = [.controlColor, .windowBackgroundColor]
+                plateEdge = .separatorColor
+                badgeFill = .windowBackgroundColor
+                badgeInk = .labelColor
             }
-            face.backgroundColor = nil
-            face.borderWidth = 1
-            face.borderColor = (dark ? Porcelain.ink : Porcelain.smoke).withAlphaComponent(surfaceAlpha).cgColor
-            face.shadowOpacity = 0.20
-            face.shadowRadius = 2
-            silver.colors = [top, bottom].map { $0.withAlphaComponent(surfaceAlpha).cgColor }
-            inset.borderColor = Porcelain.glaze.withAlphaComponent((dark ? 0.32 : 0.92) * surfaceAlpha).cgColor
-            groove.backgroundColor = Porcelain.ink.withAlphaComponent(0.30 * surfaceAlpha).cgColor
-        }
 
-        let ink = lightInk ? Porcelain.glaze : Porcelain.ink
-        let halo = lightInk ? Porcelain.ink : Porcelain.glaze
-        for text in [title, badge] {
-            text.foregroundColor = ink.cgColor
-            text.shadowColor = halo.cgColor
-            // A tight opposing edge keeps thin glyphs legible over a low-opacity keycap.
-            text.shadowOpacity = Float(min(0.9, max(0, 2 * (0.65 - surfaceAlpha))))
+            for (index, plate) in backingPlates.enumerated() {
+                plate.fillColor = plateColors[index].withAlphaComponent(surfaceAlpha).cgColor
+                plate.strokeColor = plateEdge.cgColor
+                plate.lineWidth = 1
+            }
+            badgePill.backgroundColor = badgeFill.cgColor
+            badgePill.borderColor = plateEdge.cgColor
+            badgePill.borderWidth = 1
+            badge.foregroundColor = badgeInk.cgColor
+            title.foregroundColor = ink.cgColor
+            title.shadowColor = halo.cgColor
+            title.shadowOpacity = Float(min(0.9, max(0, 2 * (0.65 - surfaceAlpha))))
         }
     }
 
@@ -265,7 +289,7 @@ final class KeycapLayer {
         guard remaining > 0 else { return }
         if reduceMotion {
             layer.removeAnimation(forKey: "slide")
-            host.setFrameOrigin(CGPoint(x: baseX, y: 9))
+            host.setFrameOrigin(CGPoint(x: baseX, y: 3))
             return
         }
         let fadeOut = min(0.45, lifetime / 3)
@@ -278,7 +302,7 @@ final class KeycapLayer {
         for time in knots.dropFirst() where time > times.last! { times.append(time) }
         times.append(lifetime)
         let destination = x(at: lifetime)
-        host.setFrameOrigin(CGPoint(x: destination, y: 9))
+        host.setFrameOrigin(CGPoint(x: destination, y: 3))
         let slide = CAKeyframeAnimation(keyPath: "transform.translation.x")
         slide.duration = remaining
         slide.timingFunction = CAMediaTimingFunction(name: .linear)
