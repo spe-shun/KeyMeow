@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="864" viewBox="0 0 780 432" role="img" aria-labelledby="title desc">
+  <title id="title">Install KeyMeow · 奇喵安装说明</title>
+  <desc id="desc">Drag KeyMeow to Applications and double-click it there. If macOS cannot verify KeyMeow, click Done and go to System Settings, Privacy &amp; Security, Open Anyway. 将奇喵拖入应用程序，再从那里双击打开。如果 macOS 提示无法验证奇喵，点按完成，再前往系统设置、隐私与安全性，选择仍要打开。</desc>
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0.8" y2="1">
+      <stop stop-color="#fcf7ef"/><stop offset=".55" stop-color="#f5efe7"/><stop offset="1" stop-color="#ece5da"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#fffdfa" stop-opacity=".84"/><stop offset="1" stop-color="#fffdfa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shaft" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#c9af8e" stop-opacity="0"/><stop offset=".22" stop-color="#af8c64"/><stop offset="1" stop-color="#805a37"/>
+    </linearGradient>
+    <linearGradient id="sheet" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#fffdfa"/><stop offset="1" stop-color="#faf6f0"/>
+    </linearGradient>
+    <linearGradient id="button" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#76624d"/><stop offset="1" stop-color="#665442"/>
+    </linearGradient>
+    <linearGradient id="rule" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#ddd1c1" stop-opacity="0"/><stop offset=".08" stop-color="#ddd1c1"/>
+      <stop offset=".92" stop-color="#ddd1c1"/><stop offset="1" stop-color="#ddd1c1" stop-opacity="0"/>
+    </linearGradient>
+    <g id="chevron" fill="none" stroke="#ac9a83" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m-2.4-5.5 5.5 5.5-5.5 5.5"/>
+    </g>
+    <style>
+      text {font-family:"Helvetica Neue","PingFang SC",Helvetica,Arial,sans-serif;}
+      .step {font-size:17.5px;font-weight:600;fill:#352f2a;}
+      .zh {font-family:"PingFang SC","Helvetica Neue",sans-serif;font-size:14px;fill:#6c6258;}
+      .num {font-size:13px;font-weight:700;fill:#775b3b;text-anchor:middle;}
+      .path {font-size:15.5px;font-weight:600;fill:#3b352f;}
+      .path-zh {font-family:"PingFang SC","Helvetica Neue",sans-serif;font-size:13px;fill:#655e55;}
+    </style>
+  </defs>
+
+  <!-- Finder supplies the two live icons and their labels in the upper 149 points. -->
+  <path fill="url(#paper)" d="M0 0h780v432H0z"/>
+  <ellipse cx="205" cy="63" rx="180" ry="115" fill="url(#glow)"/>
+  <ellipse cx="575" cy="63" rx="180" ry="115" fill="url(#glow)"/>
+  <path d="M325 69h121" fill="none" stroke="url(#shaft)" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="m432 57 15 12-15 12" fill="none" stroke="#805a37" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="22" y="151" width="736" height="263" rx="19" fill="#82684e" opacity=".09"/>
+  <rect x="22.5" y="149.5" width="735" height="263" rx="18.5" fill="url(#sheet)" stroke="#d8cdbf"/>
+  <path d="M42 240.5h696" stroke="url(#rule)"/>
+  <path d="M391.5 172v46" stroke="#e7dfd4"/>
+
+  <g>
+    <circle cx="53" cy="183" r="13" fill="#f0e6d5"/>
+    <text class="num" x="53" y="187.5">1</text>
+    <text class="step" x="76" y="189">Drag KeyMeow to Applications.</text>
+    <text class="zh" x="77" y="212">将奇喵拖入「应用程序」。</text>
+  </g>
+  <g>
+    <circle cx="423" cy="183" r="13" fill="#f0e6d5"/>
+    <text class="num" x="423" y="187.5">2</text>
+    <text class="step" x="446" y="189">Double-click it in Applications.</text>
+    <text class="zh" x="447" y="212">在「应用程序」中双击奇喵。</text>
+  </g>
+
+  <g>
+    <circle cx="53" cy="274" r="13" fill="#f0e6d5"/>
+    <text class="num" x="53" y="278.5">3</text>
+    <text class="step" x="76" y="280">If macOS can’t verify KeyMeow, click Done and open System Settings.</text>
+    <text class="zh" x="77" y="303">若 macOS 提示无法验证奇喵，点按「完成」，再打开系统设置。</text>
+
+    <rect x="76.5" y="319.5" width="654" height="71" rx="12" fill="#f2ede5" stroke="#dfd5c7"/>
+    <g transform="translate(98 355)" fill="none" stroke="#7d6f5c" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m-2.4-9 .7-1.8h3.4l.7 1.8 1.9.8 1.8-.8 2.4 2.4-.8 1.8.8 1.9 1.8.7v3.4L8.5 2l-.8 1.9.8 1.8-2.4 2.4-1.8-.8-1.9.8-.7 1.8h-3.4l-.7-1.8-1.9-.8-1.8.8-2.4-2.4.8-1.8L-8.5 2l-1.8-.7v-3.4l1.8-.7.8-1.9-.8-1.8 2.4-2.4 1.8.8z"/>
+      <circle cy="-.45" r="3.55"/>
+    </g>
+    <text class="path" x="118" y="351">System Settings</text>
+    <text class="path-zh" x="118.5" y="370">系统设置</text>
+    <use href="#chevron" transform="translate(255 355)"/>
+
+    <g transform="translate(294 355)" stroke="#7d6f5c" fill="none" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0-10c2.5 2 5.2 3.2 8.6 4v6.1c0 4.3-3.7 7.7-8.6 10-4.9-2.3-8.6-5.7-8.6-10V-6c3.4-.8 6.1-2 8.6-4Z"/>
+      <path d="m-3.2-.1 2.2 2.2 4.1-4.6"/>
+    </g>
+    <text class="path" x="313" y="351">Privacy &amp; Security</text>
+    <text class="path-zh" x="313.5" y="370">隐私与安全性</text>
+    <use href="#chevron" transform="translate(492 355)"/>
+
+    <rect x="538" y="329.5" width="172" height="51" rx="10" fill="url(#button)"/>
+    <text x="624" y="351" text-anchor="middle" font-size="16" font-weight="600" fill="#fffdf8">Open Anyway</text>
+    <text x="624" y="369" text-anchor="middle" font-family="PingFang SC, sans-serif" font-size="13" fill="#fff7ec">仍要打开</text>
+  </g>
+</svg>

@@ -23,7 +23,7 @@
 ## 发布流程
 
 1. 将目标版本写入 Xcode 工程，同步 `README.md` 和 `README.zh-CN.md` 的版本及下载链接。从同一份源码构建 Apple Silicon（`arm64`）和 Intel（`x86_64`）两个 Release 应用。
-2. 分别生成 `KeyMeow-X.Y.Z-arm64.dmg` 和 `KeyMeow-X.Y.Z-x86_64.dmg`。每个磁盘映像包含对应架构的 `KeyMeow.app` 和指向 `/Applications` 的拖拽安装链接。
+2. 打包使用 uv。对每个架构运行 `./scripts/package-dmg.sh <KeyMeow.app 路径> <输出 DMG 路径>`，分别生成 `KeyMeow-X.Y.Z-arm64.dmg` 和 `KeyMeow-X.Y.Z-x86_64.dmg`。Finder 窗口上方放置可拖动的应用和指向 `/Applications` 的链接，下方使用 `packaging/installer-background.png` 显示首次打开图解，每条指引先英文、后中文。签名或公证状态变化时，同步更新图解文字。
 3. 只读挂载两份 DMG，核对应用版本、构建号、Mach-O 架构和签名，记录各自的 SHA-256。在发布说明中如实标注签名和 Apple 公证状态。
 4. 提交并推送发布源码，在该提交上创建并推送一个 `vX.Y.Z` 标签。以此标签创建一个 GitHub Release，上传两份 DMG。
 5. 核对远端标签指向发布提交，从公开下载链接取回两份 DMG，并逐一比对 SHA-256，再报告发布完成。

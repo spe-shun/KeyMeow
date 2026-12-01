@@ -8,7 +8,7 @@
 
 ## 开始使用
 
-下载适用于 macOS 13 及以上版本的奇喵 0.2.1。[Apple Silicon（M 系列）](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.1/KeyMeow-0.2.1-arm64.dmg) · [Intel](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.1/KeyMeow-0.2.1-x86_64.dmg)
+下载适用于 macOS 13 及以上版本的奇喵 0.2.2。[Apple Silicon（M 系列）](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.2/KeyMeow-0.2.2-arm64.dmg) · [Intel](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.2/KeyMeow-0.2.2-x86_64.dmg)
 
 1. 打开下载的 DMG，将 `KeyMeow.app` 拖入「应用程序」，再从「应用程序」打开奇喵。
 2. 点击菜单栏的猫耳图标，选择「预览按键效果」即可试用。预览无需授权。

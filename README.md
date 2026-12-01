@@ -8,7 +8,7 @@ KeyMeow is a macOS keystroke visualizer for presentations, tutorials, and screen
 
 ## Getting started
 
-Download KeyMeow 0.2.1 for macOS 13 or later. [Apple Silicon (M series)](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.1/KeyMeow-0.2.1-arm64.dmg) · [Intel](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.1/KeyMeow-0.2.1-x86_64.dmg)
+Download KeyMeow 0.2.2 for macOS 13 or later. [Apple Silicon (M series)](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.2/KeyMeow-0.2.2-arm64.dmg) · [Intel](https://github.com/spe-shun/KeyMeow/releases/download/v0.2.2/KeyMeow-0.2.2-x86_64.dmg)
 
 1. Open the downloaded DMG, drag `KeyMeow.app` to **Applications**, then open KeyMeow from Applications.
 2. To preview the overlay, click the cat icon in the menu bar and choose **Preview Keystrokes**. The preview works before you grant permission.
